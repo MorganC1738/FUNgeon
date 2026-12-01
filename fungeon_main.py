@@ -3,11 +3,14 @@
 import math
 
 import arcade
+from pyglet.window import key as pyglet_key
 
+from dev_control import DevConsole
 from fungeon_UI import FungeonUI
 from fungeon_enemies import Boss, create_enemy
 from fungeon_loot import (
     CHEST_HEIGHT,
+    GroundItem,
     ITEMS,
     LOOT_ITEM_RADIUS,
     Chest,
@@ -38,6 +41,41 @@ STATUS_MESSAGE_LINE_HEIGHT = 24
 BOMB_FUSE = 1.0
 CHAIN_EFFECT_DURATION = 0.45
 EXPLOSION_EFFECT_DURATION = 0.28
+
+# Keep this guide in sync whenever gameplay controls or progression features change.
+HOW_TO_PLAY_CONTROLS = (
+    ("WASD / Arrow keys", "Move"),
+    ("Left mouse click", "Attack toward cursor; use selected item"),
+    ("Q", "Use the selected-slot weapon ability, if equipped"),
+    ("E", "Open a nearby chest or pick up nearby loot"),
+    ("1 / 2", "Select equipment slot"),
+    ("Tab", "Open or close inventory"),
+    ("Click inventory item", "Select it; click a slot box to equip"),
+    ("Click occupied slot", "Unequip when no inventory item is selected"),
+    ("Mouse wheel (inventory)", "Scroll through your item list"),
+    ("P", "Open the developer console; type help for test commands"),
+    ("F", "Spawn a chest at your position"),
+    ("H / Esc / Backspace", "Open help / return to the main menu"),
+    ("Enter / Space", "Start; Enter also restarts after defeat"),
+)
+
+HOW_TO_PLAY_STEPS = (
+    "1. Explore the room and open chests with E.",
+    "2. Collect dropped gear with E, then equip it",
+    "   from the inventory. Select slots 1/2, click to attack",
+    "   or use an equipped consumable, and press Q for the",
+    "   selected-slot weapon's ability when available.",
+    "3. Defeat every enemy to reveal the exit at the",
+    "   top center of the room.",
+    "4. Walk into the glowing exit to enter another",
+    "   randomly chosen room. Health and gear persist.",
+    "",
+    "Boss arenas are tougher: watch their attack",
+    "telegraphs and move out of the marked danger lanes.",
+    "Testing only: press P for the developer console.",
+    "Use items to list gear, spawn <item name> [amount], or give all.",
+    "If health reaches zero, press Enter to restart.",
+)
 
 
 class TimedBomb:
@@ -109,6 +147,7 @@ class MenuView(arcade.View):
     def __init__(self, level: Level | None = None):
         super().__init__()
         self.level = level if level is not None else load_level()
+        self.showing_controls = False
 
     def on_show_view(self):
         self.window.background_color = BACKGROUND
@@ -118,34 +157,133 @@ class MenuView(arcade.View):
         center_x = self.window.width / 2
         center_y = self.window.height / 2
 
+        if self.showing_controls:
+            self.draw_how_to_play(center_x, center_y)
+            return
+
         arcade.draw_text(
             "FUNgeon",
             center_x,
-            center_y + 100,
+            center_y + 115,
             TEXT,
             font_size=54,
             bold=True,
             anchor_x="center",
         )
-        arcade.draw_rect_filled(
-            arcade.XYWH(center_x, center_y - 10, 220, 64),
-            PANEL,
+        self.draw_menu_button(
+            center_x,
+            center_y - 5,
+            250,
+            58,
+            "START GAME",
+            ACCENT,
         )
         arcade.draw_text(
-            "START GAME",
+            "HOW TO PLAY",
             center_x,
-            center_y - 18,
-            ACCENT,
-            font_size=22,
+            center_y - 86,
+            TEXT,
+            font_size=18,
             bold=True,
             anchor_x="center",
         )
         arcade.draw_text(
-            "Press ENTER or click to play",
+            "ENTER / SPACE to start  |  H or HOW TO PLAY for controls",
             center_x,
-            center_y - 85,
+            center_y - 150,
+            (180, 190, 210),
+            font_size=14,
+            anchor_x="center",
+        )
+
+    def draw_menu_button(self, x, y, width, height, label, color):
+        arcade.draw_rect_filled(arcade.XYWH(x, y, width, height), PANEL)
+        arcade.draw_rect_outline(
+            arcade.XYWH(x, y, width, height),
+            color,
+            border_width=2,
+        )
+        arcade.draw_text(
+            label,
+            x,
+            y - 11,
+            color,
+            font_size=21,
+            bold=True,
+            anchor_x="center",
+        )
+
+    def draw_how_to_play(self, center_x, center_y):
+        arcade.draw_text(
+            "HOW TO PLAY",
+            center_x,
+            center_y + 235,
             TEXT,
-            font_size=16,
+            font_size=34,
+            bold=True,
+            anchor_x="center",
+        )
+
+        left_x = 55
+        right_x = center_x + 20
+        arcade.draw_text(
+            "CONTROLS",
+            left_x,
+            center_y + 180,
+            ACCENT,
+            font_size=19,
+            bold=True,
+        )
+        arcade.draw_text(
+            "PROGRESSION",
+            right_x,
+            center_y + 180,
+            ACCENT,
+            font_size=19,
+            bold=True,
+        )
+
+        for index, (binding, description) in enumerate(HOW_TO_PLAY_CONTROLS):
+            y = center_y + 140 - index * 27
+            arcade.draw_text(
+                binding,
+                left_x,
+                y,
+                TEXT,
+                font_size=12,
+                bold=True,
+            )
+            arcade.draw_text(
+                description,
+                left_x,
+                y - 13,
+                (180, 190, 210),
+                font_size=10,
+            )
+
+        for index, text in enumerate(HOW_TO_PLAY_STEPS):
+            arcade.draw_text(
+                text,
+                right_x,
+                center_y + 140 - index * 32,
+                TEXT if text else (180, 190, 210),
+                font_size=14,
+            )
+
+        self.draw_menu_button(
+            center_x,
+            center_y - 250,
+            190,
+            42,
+            "BACK",
+            ACCENT,
+        )
+        arcade.draw_text(
+            "Press H, ESC, or BACKSPACE to return",
+            center_x,
+            center_y - 283,
+            (180, 190, 210),
+            font_size=12,
             anchor_x="center",
         )
 
@@ -153,18 +291,41 @@ class MenuView(arcade.View):
         self.window.show_view(GameView(self.level))
 
     def on_key_press(self, key, modifiers):
-        if key in (arcade.key.ENTER, arcade.key.SPACE):
+        if self.showing_controls:
+            if key in (arcade.key.ESCAPE, arcade.key.BACKSPACE, arcade.key.H):
+                self.showing_controls = False
+        elif key == arcade.key.H:
+            self.showing_controls = True
+        elif key in (arcade.key.ENTER, arcade.key.SPACE):
             self.start_game()
 
     def on_mouse_press(self, x, y, button, modifiers):
+        if button != arcade.MOUSE_BUTTON_LEFT:
+            return
+
         center_x = self.window.width / 2
         center_y = self.window.height / 2
-        inside_button = (
-            center_x - 110 <= x <= center_x + 110
-            and center_y - 42 <= y <= center_y + 22
+        if self.showing_controls:
+            inside_back = (
+                center_x - 95 <= x <= center_x + 95
+                and center_y - 271 <= y <= center_y - 229
+            )
+            if inside_back:
+                self.showing_controls = False
+            return
+
+        start_button = (
+            center_x - 125 <= x <= center_x + 125
+            and center_y - 34 <= y <= center_y + 24
         )
-        if button == arcade.MOUSE_BUTTON_LEFT and inside_button:
+        controls_button = (
+            center_x - 125 <= x <= center_x + 125
+            and center_y - 105 <= y <= center_y - 67
+        )
+        if start_button:
             self.start_game()
+        elif controls_button:
+            self.showing_controls = True
 
 
 class GameOverView(arcade.View):
@@ -227,15 +388,18 @@ class GameView(arcade.View):
             self.level.blocks,
         )
         self.player_x, self.player_y = self.level.player_start
-        self.held_keys = set()
+        self.keyboard_state = pyglet_key.KeyStateHandler()
         self.chests = [Chest(x, y) for x, y in self.level.chests]
         self.ground_items = []
         self.status_messages: list[tuple[str, float]] = []
         self.health = 100
         self.max_health = 100
         self.shield = 0
+        self.player_slow_timer = 0
         self.damage_boost = 0
         self.damage_boost_timer = 0
+        self.movement_boost = 0
+        self.movement_boost_timer = 0
         self.active_bombs: list[TimedBomb] = []
         self.explosion_effects: list[ExplosionEffect] = []
         self.chain_lightning_effects: list[
@@ -243,6 +407,7 @@ class GameView(arcade.View):
         ] = []
         self.score = 0
         self.ui = FungeonUI()
+        self.dev_console = DevConsole()
         self.inventory: dict[str, tuple[int, str]] = {
             "training sword": (
                 1,
@@ -251,7 +416,10 @@ class GameView(arcade.View):
         }
         self.inventory_open = False
         self.inventory_menu_item = None
+        self.inventory_scroll_offset = 0
         self.slot_items: dict[int, str] = {1: "training sword"}
+        self.weapon_ability_cooldowns: dict[str, float] = {}
+        self.weapon_ability_effects: list[tuple[float, float, float, float]] = []
         self.enemies = [
             create_enemy(enemy_type, x, y)
             for enemy_type, x, y in self.level.enemies
@@ -266,6 +434,11 @@ class GameView(arcade.View):
 
     def on_show_view(self):
         self.window.background_color = BACKGROUND
+        self.window.push_handlers(self.keyboard_state)
+
+    def on_hide_view(self):
+        self.keyboard_state.on_deactivate()
+        self.window.remove_handlers(self.keyboard_state)
 
     def on_draw(self):
         # Draw the room and entities first, then HUD prompts and overlays.
@@ -300,6 +473,21 @@ class GameView(arcade.View):
             bomb.draw()
         for effect in self.explosion_effects:
             effect.draw()
+        for x, y, radius, remaining in self.weapon_ability_effects:
+            alpha = round(220 * min(1, remaining / 0.5))
+            arcade.draw_circle_filled(
+                x,
+                y,
+                radius,
+                (105, 205, 255, max(0, alpha // 5)),
+            )
+            arcade.draw_circle_outline(
+                x,
+                y,
+                radius,
+                (145, 225, 255, alpha),
+                border_width=5,
+            )
         self.draw_chain_lightning()
         for boss in self.enemies:
             if isinstance(boss, Boss) and boss.is_alive:
@@ -308,6 +496,14 @@ class GameView(arcade.View):
             self.draw_exit_door()
         arcade.draw_circle_filled(self.player_x, self.player_y, 22, PLAYER_COLOR)
         arcade.draw_circle_filled(self.player_x, self.player_y, 8, ACCENT)
+        if self.player_slow_timer > 0:
+            arcade.draw_circle_outline(
+                self.player_x,
+                self.player_y,
+                29,
+                (105, 220, 230),
+                border_width=3,
+            )
         self.draw_slash()
         self.ui.draw(
             self.window.width,
@@ -317,11 +513,21 @@ class GameView(arcade.View):
             self.inventory,
             self.slot_items,
         )
+        selected_weapon = self.slot_items.get(self.ui.selected_slot)
+        weapon_ability = (
+            WEAPONS.get(selected_weapon, {}).get("ability")
+            if selected_weapon in WEAPONS
+            else None
+        )
         self.ui.draw_active_effects(
             self.window.width,
             self.shield,
             self.damage_boost,
             self.damage_boost_timer,
+            self.movement_boost,
+            self.movement_boost_timer,
+            weapon_ability["name"] if weapon_ability else None,
+            self.weapon_ability_cooldowns.get(selected_weapon, 0),
         )
 
         nearest_item = self.closest_loot_in_range()
@@ -383,7 +589,10 @@ class GameView(arcade.View):
                 self.inventory,
                 self.slot_items,
                 self.inventory_menu_item,
+                self.inventory_scroll_offset,
             )
+        if self.dev_console.is_open:
+            self.dev_console.draw(self.window.width, self.window.height)
 
     def closest_chest_in_range(self):
         """Find the nearest chest the player can currently interact with."""
@@ -448,13 +657,13 @@ class GameView(arcade.View):
             self.level.blocks,
         )
         self.player_x, self.player_y = self.level.player_start
+        self.player_slow_timer = 0
         self.chests = [Chest(x, y) for x, y in self.level.chests]
         self.enemies = [
             create_enemy(enemy_type, x, y)
             for enemy_type, x, y in self.level.enemies
         ]
         self.ground_items.clear()
-        self.held_keys.clear()
         self.show_status_message("A new room!")
         self.window.set_size(self.level.width, self.level.height)
 
@@ -558,6 +767,12 @@ class GameView(arcade.View):
                 self.damage_boost_timer,
                 item["duration"],
             )
+        elif effect == "speed_boost":
+            self.movement_boost = item["value"] / 100
+            self.movement_boost_timer = max(
+                self.movement_boost_timer,
+                item["duration"],
+            )
         elif effect == "frost":
             self._stun_enemies_in_radius(
                 item["radius"],
@@ -567,6 +782,9 @@ class GameView(arcade.View):
         elif effect == "phoenix":
             self.heal_player(item["value"])
             self.shield += 25
+        elif effect == "guardian":
+            self.heal_player(35)
+            self.shield += item["value"]
         elif effect == "time_stop":
             self._stun_enemies_in_radius(item["radius"], item["duration"])
         elif effect == "void_blast":
@@ -669,6 +887,11 @@ class GameView(arcade.View):
             in self.chain_lightning_effects
             if remaining - delta_time > 0
         ]
+        self.weapon_ability_effects = [
+            (x, y, radius, remaining - delta_time)
+            for x, y, radius, remaining in self.weapon_ability_effects
+            if remaining - delta_time > 0
+        ]
 
     def _damage_enemies_in_radius(self, radius, damage, center_x=None, center_y=None):
         center_x = self.player_x if center_x is None else center_x
@@ -694,31 +917,47 @@ class GameView(arcade.View):
         if self.slash_elapsed >= SLASH_DURATION:
             return
 
-        # Show a distinct short-lived shape for the equipped weapon's attack.
         progress = self.slash_elapsed / SLASH_DURATION
         direction_x = math.cos(self.slash_angle)
         direction_y = math.sin(self.slash_angle)
-        color = (255, 240, 170, 210)
+        palettes = {
+            "slash": ((255, 225, 125), (255, 245, 205, 55)),
+            "stab": ((105, 225, 255), (105, 225, 255, 45)),
+            "slam": ((255, 130, 75), (255, 130, 75, 58)),
+            "spin": ((195, 135, 255), (195, 135, 255, 45)),
+        }
+        color, fill_color = palettes[self.slash_type]
+        alpha = max(60, round(255 * (1 - progress)))
+        color = (*color, alpha)
 
         if self.slash_type == "slash":
             sweep = math.radians(self.slash_arc_angle)
-            arc_half_width = math.radians(8)
+            arc_half_width = math.radians(6 + 5 * (1 - progress))
             arc_center = self.slash_angle - sweep / 2 + sweep * progress
-            arcade.draw_arc_outline(
-                self.player_x,
-                self.player_y,
-                self.slash_range * 2,
-                self.slash_range * 2,
-                color,
-                math.degrees(arc_center - arc_half_width),
-                math.degrees(arc_center + arc_half_width),
-                border_width=8,
-            )
+            for layer, width in ((1.0, 9), (0.82, 3)):
+                arcade.draw_arc_outline(
+                    self.player_x,
+                    self.player_y,
+                    self.slash_range * 2 * layer,
+                    self.slash_range * 2 * layer,
+                    color,
+                    math.degrees(arc_center - arc_half_width),
+                    math.degrees(arc_center + arc_half_width),
+                    border_width=width,
+                )
         elif self.slash_type == "stab":
             tip_x = self.player_x + direction_x * self.slash_range
             tip_y = self.player_y + direction_y * self.slash_range
             side_x = -direction_y * self.slash_width / 2
             side_y = direction_x * self.slash_width / 2
+            arcade.draw_line(
+                self.player_x,
+                self.player_y,
+                tip_x,
+                tip_y,
+                fill_color,
+                line_width=max(8, self.slash_width),
+            )
             arcade.draw_line(
                 self.player_x,
                 self.player_y,
@@ -733,8 +972,9 @@ class GameView(arcade.View):
                 tip_x + side_x,
                 tip_y + side_y,
                 color,
-                line_width=5,
+                line_width=7,
             )
+            arcade.draw_circle_filled(tip_x, tip_y, 6, color)
         elif self.slash_type == "slam":
             side_x = -direction_y * self.slash_width / 2
             side_y = direction_x * self.slash_width / 2
@@ -750,16 +990,35 @@ class GameView(arcade.View):
                 ),
                 (self.player_x - side_x, self.player_y - side_y),
             ]
-            arcade.draw_polygon_filled(points, (255, 190, 90, 45))
-            arcade.draw_polygon_outline(points, color, line_width=5)
-        elif self.slash_type == "spin":
+            arcade.draw_polygon_filled(points, fill_color)
+            arcade.draw_polygon_outline(points, color, line_width=6)
+            impact_x = self.player_x + direction_x * self.slash_range
+            impact_y = self.player_y + direction_y * self.slash_range
             arcade.draw_circle_outline(
-                self.player_x,
-                self.player_y,
-                self.slash_range,
+                impact_x,
+                impact_y,
+                17 + 10 * progress,
                 color,
-                border_width=8,
+                border_width=4,
             )
+        elif self.slash_type == "spin":
+            radius = self.slash_range * (0.88 + 0.12 * progress)
+            for layer, width in ((1.0, 8), (0.78, 3)):
+                arcade.draw_circle_outline(
+                    self.player_x,
+                    self.player_y,
+                    radius * layer,
+                    color,
+                    border_width=width,
+                )
+            for index in range(4):
+                angle = self.slash_angle + math.tau * index / 4
+                arcade.draw_circle_filled(
+                    self.player_x + math.cos(angle) * radius,
+                    self.player_y + math.sin(angle) * radius,
+                    5,
+                    color,
+                )
 
     def attack(self, mouse_x, mouse_y):
         # The selected slot determines attack stats; empty slots cannot attack.
@@ -831,15 +1090,136 @@ class GameView(arcade.View):
                     round(weapon["damage"] * (1 + self.damage_boost)),
                 )
 
+    def activate_weapon_ability(self):
+        """Activate Q only for the weapon held in the currently selected slot."""
+        weapon_name = self.slot_items.get(self.ui.selected_slot)
+        if weapon_name not in WEAPONS or weapon_name not in self.inventory:
+            self.show_status_message("Equip a weapon to use its ability.")
+            return False
+
+        ability = WEAPONS[weapon_name].get("ability")
+        if ability is None:
+            self.show_status_message("This weapon has no special ability.")
+            return False
+
+        cooldown = self.weapon_ability_cooldowns.get(weapon_name, 0)
+        if cooldown > 0:
+            self.show_status_message(
+                f"{ability['name']} ready in {cooldown:.1f}s."
+            )
+            return False
+
+        effect = ability["effect"]
+        if effect == "frost_wave":
+            self._stun_enemies_in_radius(
+                ability["radius"],
+                ability["duration"],
+                ability["value"],
+            )
+            self.weapon_ability_effects.append(
+                (
+                    self.player_x,
+                    self.player_y,
+                    ability["radius"],
+                    0.5,
+                )
+            )
+        elif effect == "nova":
+            self._damage_enemies_in_radius(
+                ability["radius"],
+                ability["value"],
+            )
+            self.explosion_effects.append(
+                ExplosionEffect(
+                    self.player_x,
+                    self.player_y,
+                    ability["radius"],
+                )
+            )
+        elif effect == "chain_surge":
+            targets = sorted(
+                (
+                    enemy
+                    for enemy in self.enemies
+                    if enemy.is_alive
+                    and math.hypot(
+                        enemy.center_x - self.player_x,
+                        enemy.center_y - self.player_y,
+                    ) <= ability["radius"]
+                ),
+                key=lambda enemy: math.hypot(
+                    enemy.center_x - self.player_x,
+                    enemy.center_y - self.player_y,
+                ),
+            )
+            previous_x, previous_y = self.player_x, self.player_y
+            for enemy in targets[: ability.get("count", 4)]:
+                self.damage_enemy(enemy, ability["value"])
+                self.chain_lightning_effects.append(
+                    (
+                        previous_x,
+                        previous_y,
+                        enemy.center_x,
+                        enemy.center_y,
+                        CHAIN_EFFECT_DURATION,
+                    )
+                )
+                previous_x, previous_y = enemy.center_x, enemy.center_y
+        elif effect == "quake":
+            self._damage_enemies_in_radius(
+                ability["radius"],
+                ability["value"],
+            )
+            for enemy in self.enemies:
+                if not enemy.is_alive:
+                    continue
+                offset_x = enemy.center_x - self.player_x
+                offset_y = enemy.center_y - self.player_y
+                distance = math.hypot(offset_x, offset_y)
+                if distance == 0 or distance > ability["radius"] + enemy.size:
+                    continue
+                knockback = 75
+                move_x = offset_x / distance * knockback
+                move_y = offset_y / distance * knockback
+                if self.block_grid.blocked_cells:
+                    enemy.center_x, enemy.center_y = self.block_grid.move_circle(
+                        enemy.center_x,
+                        enemy.center_y,
+                        move_x,
+                        move_y,
+                        enemy.size,
+                    )
+                else:
+                    enemy.center_x = max(
+                        enemy.size,
+                        min(self.window.width - enemy.size, enemy.center_x + move_x),
+                    )
+                    enemy.center_y = max(
+                        enemy.size,
+                        min(self.window.height - enemy.size, enemy.center_y + move_y),
+                    )
+            self.explosion_effects.append(
+                ExplosionEffect(
+                    self.player_x,
+                    self.player_y,
+                    ability["radius"],
+                )
+            )
+        else:
+            raise ValueError(f"Unknown weapon ability effect: {effect}")
+
+        self.weapon_ability_cooldowns[weapon_name] = ability["cooldown"]
+        return True
+
     def on_update(self, delta_time):
-        # Expire old feedback and pause game simulation while inventory is open.
+        # Pause simulation while either modal overlay is open.
+        if self.inventory_open or self.dev_console.is_open:
+            return
         self.status_messages = [
             (message, elapsed + delta_time)
             for message, elapsed in self.status_messages
             if elapsed + delta_time < STATUS_FADE_END
         ]
-        if self.inventory_open:
-            return
         if self.health <= 0:
             self.window.show_view(GameOverView(self.level))
             return
@@ -856,24 +1236,32 @@ class GameView(arcade.View):
         self.damage_boost_timer = max(0, self.damage_boost_timer - delta_time)
         if self.damage_boost_timer == 0:
             self.damage_boost = 0
+        self.movement_boost_timer = max(
+            0,
+            self.movement_boost_timer - delta_time,
+        )
+        if self.movement_boost_timer == 0:
+            self.movement_boost = 0
+        self.weapon_ability_cooldowns = {
+            weapon: max(0, remaining - delta_time)
+            for weapon, remaining in self.weapon_ability_cooldowns.items()
+            if remaining > delta_time
+        }
         self.attack_cooldown_remaining = max(
             0,
             self.attack_cooldown_remaining - delta_time,
         )
-        horizontal = (
-            int(arcade.key.RIGHT in self.held_keys or arcade.key.D in self.held_keys)
-            - int(arcade.key.LEFT in self.held_keys or arcade.key.A in self.held_keys)
-        )
-        vertical = (
-            int(arcade.key.UP in self.held_keys or arcade.key.W in self.held_keys)
-            - int(arcade.key.DOWN in self.held_keys or arcade.key.S in self.held_keys)
-        )
+        horizontal, vertical = self._movement_direction()
 
         length = math.hypot(horizontal, vertical)
+        self.player_slow_timer = max(0, self.player_slow_timer - delta_time)
         if length:
             # Normalize diagonal movement so it is not faster than straight movement.
-            movement_x = horizontal / length * PLAYER_SPEED * delta_time
-            movement_y = vertical / length * PLAYER_SPEED * delta_time
+            movement_speed = PLAYER_SPEED * (
+                0.55 if self.player_slow_timer > 0 else 1
+            ) * (1 + self.movement_boost)
+            movement_x = horizontal / length * movement_speed * delta_time
+            movement_y = vertical / length * movement_speed * delta_time
             if self.block_grid.blocked_cells:
                 self.player_x, self.player_y = self.block_grid.move_circle(
                     self.player_x,
@@ -897,14 +1285,70 @@ class GameView(arcade.View):
                 self.player_y,
                 delta_time,
                 self.block_grid,
+                self.enemies,
             )
             if incoming_damage:
                 self.damage_player(incoming_damage)
+            self.player_slow_timer = max(
+                self.player_slow_timer,
+                enemy.player_slow_duration,
+            )
 
         if self.health <= 0:
             self.window.show_view(GameOverView(self.level))
 
+    def _movement_direction(self):
+        """Read current physical key state so missed release events cannot stick."""
+        horizontal = int(
+            self.keyboard_state[arcade.key.RIGHT]
+            or self.keyboard_state[arcade.key.D]
+        ) - int(
+            self.keyboard_state[arcade.key.LEFT]
+            or self.keyboard_state[arcade.key.A]
+        )
+        vertical = int(
+            self.keyboard_state[arcade.key.UP]
+            or self.keyboard_state[arcade.key.W]
+        ) - int(
+            self.keyboard_state[arcade.key.DOWN]
+            or self.keyboard_state[arcade.key.S]
+        )
+        return horizontal, vertical
+
     def on_key_press(self, key, modifiers):
+        if self.dev_console.is_open:
+            if key in (arcade.key.P, arcade.key.ESCAPE):
+                self.dev_console.try_close()
+            elif key == arcade.key.ENTER:
+                result = self.dev_console.submit()
+                if result.give_all:
+                    self.inventory = {
+                        item_name: (999, definition["rarity"])
+                        for item_name, definition in (*WEAPONS.items(), *ITEMS.items())
+                    }
+                elif result.item is not None:
+                    rarity = (
+                        WEAPONS[result.item]["rarity"]
+                        if result.item in WEAPONS
+                        else ITEMS[result.item]["rarity"]
+                    )
+                    self.ground_items.append(
+                        GroundItem(
+                            result.item,
+                            result.amount,
+                            rarity,
+                            self.player_x,
+                            self.player_y,
+                        )
+                    )
+            elif key == arcade.key.BACKSPACE:
+                self.dev_console.backspace()
+            return
+        if key == arcade.key.P:
+            self.inventory_open = False
+            self.inventory_menu_item = None
+            self.dev_console.toggle()
+            return
         # Inventory input takes priority so gameplay controls do not fire behind it.
         if key == arcade.key.TAB:
             self.inventory_open = not self.inventory_open
@@ -960,51 +1404,28 @@ class GameView(arcade.View):
                         )
                     else:
                         self.show_status_message("The chest was empty.")
-        else:
-            self.held_keys.add(key)
+        elif key == arcade.key.Q:
+            self.activate_weapon_ability()
 
-    def on_key_release(self, key, modifiers):
-        self.held_keys.discard(key)
+    def on_text(self, text):
+        if self.dev_console.is_open:
+            self.dev_console.add_text(text)
 
     def on_mouse_press(self, x, y, button, modifiers):
         if button != arcade.MOUSE_BUTTON_LEFT:
             return
+        if self.dev_console.is_open:
+            return
 
         if self.inventory_open:
-            # A click either chooses a dropdown action or selects another item.
-            slot = self.ui.inventory_menu_option_at(
+            slot = self.ui.equipment_slot_at(
                 x,
                 y,
                 self.window.width,
                 self.window.height,
-                self.inventory,
-                self.inventory_menu_item,
             )
-            if slot is not None and self.inventory_menu_item is not None:
-                item_name = self.inventory_menu_item
-                current_slot = next(
-                    (
-                        equipped_slot
-                        for equipped_slot, equipped_item in self.slot_items.items()
-                        if equipped_item == item_name
-                    ),
-                    None,
-                )
-                if current_slot == slot:
-                    del self.slot_items[slot]
-                    self.show_status_message(f"{item_name} unequipped")
-                else:
-                    displaced_item = self.slot_items.get(slot)
-                    if current_slot is not None:
-                        if displaced_item is None:
-                            self.slot_items.pop(current_slot)
-                        else:
-                            self.slot_items[current_slot] = displaced_item
-                    self.slot_items[slot] = item_name
-                    self.show_status_message(
-                        f"{item_name} equipped in slot {slot}"
-                    )
-                self.inventory_menu_item = None
+            if slot is not None:
+                self._handle_inventory_slot_click(slot)
                 return
 
             clicked_item = self.ui.inventory_item_at(
@@ -1013,8 +1434,11 @@ class GameView(arcade.View):
                 self.window.width,
                 self.window.height,
                 self.inventory,
+                self.inventory_scroll_offset,
             )
-            self.inventory_menu_item = clicked_item
+            self.inventory_menu_item = (
+                None if clicked_item == self.inventory_menu_item else clicked_item
+            )
             return
 
         equipped_item = self.slot_items.get(self.ui.selected_slot)
@@ -1022,6 +1446,51 @@ class GameView(arcade.View):
             self.use_inventory_item(equipped_item)
         else:
             self.attack(x, y)
+
+    def _handle_inventory_slot_click(self, slot):
+        if self.inventory_menu_item in self.inventory:
+            item_name = self.inventory_menu_item
+            current_slot = next(
+                (
+                    equipped_slot
+                    for equipped_slot, equipped_item in self.slot_items.items()
+                    if equipped_item == item_name
+                ),
+                None,
+            )
+            if current_slot == slot:
+                self.slot_items.pop(slot)
+                self.show_status_message(f"{item_name} unequipped")
+            else:
+                displaced_item = self.slot_items.get(slot)
+                if current_slot is not None:
+                    if displaced_item is None:
+                        self.slot_items.pop(current_slot)
+                    else:
+                        self.slot_items[current_slot] = displaced_item
+                self.slot_items[slot] = item_name
+                self.show_status_message(f"{item_name} equipped in slot {slot}")
+            self.inventory_menu_item = None
+        elif slot in self.slot_items:
+            item_name = self.slot_items.pop(slot)
+            self.show_status_message(f"{item_name} unequipped")
+
+    def on_mouse_scroll(self, x, y, scroll_x, scroll_y):
+        if (
+            not self.inventory_open
+            or x > self.window.width * 0.56
+            or scroll_y == 0
+        ):
+            return
+        max_offset = self.ui.inventory_scroll_limit(
+            self.window.width,
+            self.window.height,
+            self.inventory,
+        )
+        self.inventory_scroll_offset = max(
+            0,
+            min(max_offset, self.inventory_scroll_offset - int(scroll_y)),
+        )
 
 
 def main():

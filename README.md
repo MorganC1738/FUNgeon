@@ -10,21 +10,34 @@ python -m pip install "arcade>=3,<4"
 python fungeon_main.py
 ```
 
-Press Enter or click in the menu to start. Move with WASD or the arrow keys.
-Approach a chest and press E to open it. Weapons spill onto the floor; move
-near one and press E to pick it up. The player starts with a Training Sword
-equipped in slot 1. Select a weapon slot with keys 1 or 2 and click in the
-direction of the mouse to attack. Weapon range, damage, and cooldown depend on
-the equipped weapon. Enemy kills award points shown in the top-left score.
-Press F to spawn a chest at the player's current location.
+Press Enter or Space, or click START GAME, to begin. Choose HOW TO PLAY on
+the main menu (or press H) for the in-game controls and progression guide.
+Move with WASD or the arrow keys. Approach a chest and press E to open it.
+Weapons spill onto the floor; move near one and press E to pick it up. The
+player starts with a Training Sword equipped in slot 1. Select an equipment
+slot with keys 1 or 2 and click in the direction of the mouse to attack.
+Weapon range, damage, and cooldown depend on the equipped weapon. Enemy kills
+award points shown in the top-left score. Press F to spawn a chest at the
+player's current location.
 Enemies use the abilities listed for their type in `ENEMY_TYPES`. Ranged shots
 travel toward the player's position when fired; dashes burst toward the player
 and can deal damage on contact. If health reaches zero, press Enter to restart
 or Escape to return to the menu. Press Tab to open or close the inventory;
-matching items stack, and the inventory displays up to four items per row.
-Click any inventory item and choose slot 1 or 2 to equip it; choosing its
-current slot unequips it. Select a slot with 1 or 2, then click anywhere in the
-game to use its consumable. Weapons still attack toward the mouse.
+matching items stack.
+For testing, press P during play to open the developer console. Type `help`
+for commands, `items` to list every weapon and consumable, or
+`spawn <item name> [amount]` to drop an item at the player's position (for
+example, `spawn glacier fang` or `spawn health potion 5`). Press Enter to run a
+command, Backspace to edit, and Escape or P to close the console. The console
+pauses gameplay while open.
+The inventory has a scrollable item list on the left and a player equipment
+diagram on the right. Click an item, then click slot 1 or 2 on the diagram to
+equip it; click an occupied slot with no item selected to unequip it. Select a
+slot with 1 or 2, then click anywhere in the game to use its consumable.
+Weapons still attack toward the mouse. Press Q to activate the special ability
+of the weapon in the currently selected slot, if that weapon has one. Abilities
+are unavailable when the weapon is merely in the inventory or equipped in the
+other slot, and each has its own cooldown.
 
 ## Level files
 
@@ -92,7 +105,14 @@ four attack shapes: `slash` sweeps an aimed arc, `stab` thrusts in a narrow
 line, `slam` hits a broad box in front of the player, and `spin` hits all
 nearby enemies around the player. Every weapon defines its own rarity, range,
 damage, cooldown, and attack size/arc, so weapons sharing a shape still feel
-different. The inventory shows each weapon's attack style and stats.
+different. Rare and higher weapons include additional weapons, and selected
+epic, legendary, and mythic weapons have unique Q abilities. The inventory
+shows each weapon's attack style, stats, and ability details.
+
+Special weapon abilities include a freezing area wave, a damaging solar burst,
+a chained strike against several enemies, and a knockback quake. Ability names,
+effects, and cooldowns are configured on each weapon in `WEAPONS`; only a weapon
+equipped in the currently selected slot can activate its ability.
 
 Chest rarity is rolled when a chest spawns. Common, uncommon, rare, epic, and
 legendary chests have increasingly favorable odds for higher-rarity weapons.
@@ -108,15 +128,20 @@ game. Their effects are:
 | Item | Effect |
 | --- | --- |
 | Health potion | Restores 35 health, up to the player's maximum. It is not consumed at full health. |
+| Quickstep tonic | Increases movement speed by 40% for 8 seconds. |
+| Healing salve | Restores 65 health, up to the player's maximum. |
 | Bomb | Drops at the player's position, shows its 115-pixel blast radius, then explodes after one second for 45 damage. |
+| Meteor capsule | Drops a 170-pixel blast that deals 75 damage after one second. |
 | Smoke bomb | Stuns enemies within 190 pixels for 1.8 seconds. |
 | Ward rune | Adds 60 shield points that absorb incoming damage before health. |
 | Chain lightning | Deals 52 damage to up to the three nearest enemies within 280 pixels; bright lightning links show each strike. |
 | Berserker draught | Increases weapon damage by 50% for 8 seconds. |
 | Frost mine | Deals 32 damage and stuns enemies within 145 pixels for 2.4 seconds. |
 | Phoenix feather | Restores up to 100 health and adds 25 shield points. |
+| Guardian idol | Restores 35 health and adds 80 shield points. |
 | Time-stop crystal | Stuns all enemies in the room for 3 seconds. |
 | Void bomb | Drops at the player's position, shows its 260-pixel blast radius, then explodes after one second for 105 damage. |
+| Starfall core | Drops a 310-pixel blast that deals 145 damage after one second. |
 
 Active shield and berserker effects are displayed above the equipment slots at
 the bottom right. Duplicate drops stack, each activation consumes one item,

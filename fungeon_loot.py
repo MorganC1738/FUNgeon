@@ -2,7 +2,7 @@
 
 import math
 import random
-from typing import Literal, TypedDict
+from typing import Literal, NotRequired, TypedDict
 
 import arcade
 
@@ -22,6 +22,21 @@ class LootDefinition(TypedDict):
     attack_type: AttackType
     width: float
     arc_angle: float
+
+
+class WeaponAbility(TypedDict):
+    name: str
+    description: str
+    effect: str
+    cooldown: float
+    value: int
+    radius: int
+    duration: float
+    count: NotRequired[int]
+
+
+class WeaponLootDefinition(LootDefinition):
+    ability: NotRequired[WeaponAbility]
 
 
 class ItemDefinition(TypedDict):
@@ -53,7 +68,7 @@ LOOT_ITEM_RADIUS = 12
 LOOT_ITEM_SPACING = LOOT_ITEM_RADIUS * 2 + 8
 
 # Weapons use distinct attack shapes and trade reach, area, damage, and speed.
-WEAPONS: dict[str, LootDefinition] = {
+WEAPONS: dict[str, WeaponLootDefinition] = {
     "training sword": {
         "rarity": "common",
         "quantity": (1, 1),
@@ -82,6 +97,16 @@ WEAPONS: dict[str, LootDefinition] = {
         "cooldown": 1.3,
         "attack_type": "slam",
         "width": 90,
+        "arc_angle": 0,
+    },
+    "copper shortblade": {
+        "rarity": "common",
+        "quantity": (1, 2),
+        "range": 76,
+        "damage": 15,
+        "cooldown": 0.42,
+        "attack_type": "stab",
+        "width": 20,
         "arc_angle": 0,
     },
     "iron sword": {
@@ -114,6 +139,16 @@ WEAPONS: dict[str, LootDefinition] = {
         "width": 118,
         "arc_angle": 0,
     },
+    "boar-spear": {
+        "rarity": "uncommon",
+        "quantity": (1, 1),
+        "range": 148,
+        "damage": 27,
+        "cooldown": 0.88,
+        "attack_type": "stab",
+        "width": 32,
+        "arc_angle": 0,
+    },
     "hunters spear": {
         "rarity": "rare",
         "quantity": (1, 1),
@@ -142,6 +177,16 @@ WEAPONS: dict[str, LootDefinition] = {
         "cooldown": 1.55,
         "attack_type": "slam",
         "width": 142,
+        "arc_angle": 0,
+    },
+    "frostbite twinblades": {
+        "rarity": "rare",
+        "quantity": (1, 1),
+        "range": 92,
+        "damage": 24,
+        "cooldown": 0.5,
+        "attack_type": "spin",
+        "width": 0,
         "arc_angle": 0,
     },
     "flame greatsword": {
@@ -184,6 +229,25 @@ WEAPONS: dict[str, LootDefinition] = {
         "width": 0,
         "arc_angle": 0,
     },
+    "glacier fang": {
+        "rarity": "epic",
+        "quantity": (1, 1),
+        "range": 142,
+        "damage": 46,
+        "cooldown": 0.82,
+        "attack_type": "slash",
+        "width": 0,
+        "arc_angle": 112,
+        "ability": {
+            "name": "Glacial Nova",
+            "description": "Freeze and wound enemies around you",
+            "effect": "frost_wave",
+            "cooldown": 10,
+            "value": 38,
+            "radius": 170,
+            "duration": 1.4,
+        },
+    },
     "stormblade": {
         "rarity": "legendary",
         "quantity": (1, 1),
@@ -224,6 +288,25 @@ WEAPONS: dict[str, LootDefinition] = {
         "width": 0,
         "arc_angle": 0,
     },
+    "sunflare bow": {
+        "rarity": "legendary",
+        "quantity": (1, 1),
+        "range": 215,
+        "damage": 63,
+        "cooldown": 0.78,
+        "attack_type": "stab",
+        "width": 46,
+        "arc_angle": 0,
+        "ability": {
+            "name": "Solar Burst",
+            "description": "Detonate a powerful blast around you",
+            "effect": "nova",
+            "cooldown": 12,
+            "value": 72,
+            "radius": 205,
+            "duration": 0,
+        },
+    },
     "void reaver": {
         "rarity": "mythic",
         "quantity": (1, 1),
@@ -263,6 +346,45 @@ WEAPONS: dict[str, LootDefinition] = {
         "attack_type": "spin",
         "width": 0,
         "arc_angle": 0,
+    },
+    "rift cleaver": {
+        "rarity": "mythic",
+        "quantity": (1, 1),
+        "range": 185,
+        "damage": 92,
+        "cooldown": 0.84,
+        "attack_type": "slash",
+        "width": 0,
+        "arc_angle": 152,
+        "ability": {
+            "name": "Rift Chain",
+            "description": "Chain a void strike through nearby enemies",
+            "effect": "chain_surge",
+            "cooldown": 14,
+            "value": 58,
+            "radius": 360,
+            "duration": 0,
+            "count": 4,
+        },
+    },
+    "worldsplitter": {
+        "rarity": "mythic",
+        "quantity": (1, 1),
+        "range": 132,
+        "damage": 118,
+        "cooldown": 1.48,
+        "attack_type": "slam",
+        "width": 218,
+        "arc_angle": 0,
+        "ability": {
+            "name": "Worldquake",
+            "description": "Damage and blast enemies away from you",
+            "effect": "quake",
+            "cooldown": 15,
+            "value": 78,
+            "radius": 195,
+            "duration": 0,
+        },
     },
 }
 
@@ -346,6 +468,46 @@ ITEMS: dict[str, ItemDefinition] = {
         "effect": "void_blast",
         "value": 105,
         "radius": 260,
+        "duration": 0,
+    },
+    "quickstep tonic": {
+        "rarity": "uncommon",
+        "description": "Move 40% faster for 8 seconds",
+        "effect": "speed_boost",
+        "value": 40,
+        "radius": 0,
+        "duration": 8,
+    },
+    "healing salve": {
+        "rarity": "rare",
+        "description": "Restore 65 health",
+        "effect": "heal",
+        "value": 65,
+        "radius": 0,
+        "duration": 0,
+    },
+    "meteor capsule": {
+        "rarity": "epic",
+        "description": "Drop a 170-radius blast for 75 damage",
+        "effect": "blast",
+        "value": 75,
+        "radius": 170,
+        "duration": 0,
+    },
+    "guardian idol": {
+        "rarity": "legendary",
+        "description": "Restore 35 health and gain 80 shield",
+        "effect": "guardian",
+        "value": 80,
+        "radius": 0,
+        "duration": 0,
+    },
+    "starfall core": {
+        "rarity": "mythic",
+        "description": "Drop a 310-radius blast for 145 damage",
+        "effect": "void_blast",
+        "value": 145,
+        "radius": 310,
         "duration": 0,
     },
 }
@@ -465,24 +627,31 @@ LOOT_COLORS = {
     "training sword": (185, 190, 200),
     "rusty dagger": (160, 125, 90),
     "woodcutter axe": (145, 105, 65),
+    "copper shortblade": (195, 135, 95),
     "iron sword": (155, 175, 195),
     "duelist's rapier": (190, 210, 220),
     "stone maul": (135, 125, 110),
+    "boar-spear": (170, 190, 130),
     "hunters spear": (100, 190, 150),
     "moonfang sabre": (120, 185, 230),
     "ironquake hammer": (170, 125, 95),
+    "frostbite twinblades": (135, 225, 255),
     "flame greatsword": (240, 100, 60),
     "needle of embers": (255, 135, 80),
     "volcanic crusher": (215, 75, 45),
     "cyclone chakram": (225, 175, 255),
+    "glacier fang": (120, 200, 255),
     "stormblade": (100, 180, 255),
     "sky-piercer": (150, 210, 255),
     "thunderhead maul": (255, 215, 95),
     "tempest orbit": (125, 235, 230),
+    "sunflare bow": (255, 205, 95),
     "void reaver": (190, 100, 255),
     "singularity lance": (205, 155, 255),
     "worldbreaker": (245, 90, 150),
     "event horizon": (145, 95, 235),
+    "rift cleaver": (205, 85, 255),
+    "worldsplitter": (255, 100, 145),
     "health potion": (225, 75, 95),
     "bomb": (245, 125, 55),
     "smoke bomb": (145, 155, 175),
@@ -493,6 +662,11 @@ LOOT_COLORS = {
     "phoenix feather": (255, 155, 65),
     "time-stop crystal": (110, 225, 220),
     "void bomb": (165, 80, 230),
+    "quickstep tonic": (125, 235, 165),
+    "healing salve": (245, 115, 135),
+    "meteor capsule": (255, 145, 75),
+    "guardian idol": (255, 210, 105),
+    "starfall core": (225, 95, 245),
 }
 RARITY_COLORS = {
     "common": (205, 210, 220),
