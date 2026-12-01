@@ -1,12 +1,54 @@
 # FUNgeon
 Final Project/ Passion Project
 
-## Run
+## Download and run in PyCharm
 
-Install Arcade 3.x and start the game:
+Install **Python 3.10 or newer** and **PyCharm**. Download the project by
+cloning it:
 
 ```bash
-python -m pip install "arcade>=3,<4"
+git clone https://github.com/MorganC1738/FUNgeon.git
+```
+
+Alternatively, open the repository on GitHub, choose **Code → Download ZIP**,
+and extract the ZIP file.
+
+1. In PyCharm, choose **File → Open** and select the `FUNgeon` folder.
+2. Open **Settings/Preferences → Project: FUNgeon → Python Interpreter**.
+3. Click **Add Interpreter → Add Local Interpreter**, choose **Virtualenv
+   Environment**, and select a location inside the project (usually
+   `.venv`). Create the environment using Python 3.10 or newer.
+4. Open **View → Tool Windows → Terminal**. PyCharm should activate the new
+   virtual environment automatically. Install Arcade 3.x:
+
+   ```bash
+   python -m pip install "arcade>=3,<4"
+   ```
+
+   If PyCharm does not activate the environment in the terminal, activate it
+   manually:
+
+   ```bash
+   source .venv/bin/activate
+   ```
+
+   On Windows PowerShell, use:
+
+   ```powershell
+   .venv\Scripts\Activate.ps1
+   ```
+
+5. In the Project tool window, open `fungeon_main.py`. Right-click in the editor
+   and choose **Run 'fungeon_main'**. PyCharm will create a run configuration
+   and open the game window.
+
+After the first run, you can start the game again from the run button or
+**Run → Run 'fungeon_main'** at the top of PyCharm.
+
+You can also run the game outside PyCharm by opening a terminal in the project
+folder and activating `.venv`, then running:
+
+```bash
 python fungeon_main.py
 ```
 
