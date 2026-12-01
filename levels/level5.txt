@@ -1,0 +1,26 @@
+# Difficulty: Medium - a mixed group with a durable front line.
+size 800 600
+
+player 400 80
+
+chest 400 300
+chest 100 300
+chest 700 300
+
+enemy skeleton 180 500
+enemy skeleton 620 500
+enemy spider 260 400
+enemy spider 540 400
+enemy wraith 400 500
+enemy orc 400 350
+
+# New obstacle layout
+# Broken zigzag walls split ranged sight lines.
+block 5 7
+block 6 7
+block 6 8
+block 13 7
+block 12 7
+block 12 8
+block 9 4
+block 10 4

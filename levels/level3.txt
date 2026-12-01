@@ -1,0 +1,25 @@
+# FUNgeon level directives: size, one player, chests, and enemies.
+size 800 600
+
+# Entity coordinates are measured in pixels from the bottom-left of the room.
+player 400 80
+
+chest 400 520
+chest 100 300
+chest 700 300
+chest 300 220
+
+enemy orc 250 430
+enemy orc 550 430
+enemy skeleton 200 240
+enemy skeleton 600 240
+enemy slime 400 400
+enemy slime 330 180
+
+# New obstacle layout
+# A central barricade divides the left and right lanes.
+block 9 3
+block 9 4
+block 9 5
+block 9 6
+block 10 6

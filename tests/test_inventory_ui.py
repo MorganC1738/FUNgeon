@@ -1,0 +1,259 @@
+from contextlib import ExitStack
+import unittest
+from types import SimpleNamespace
+from unittest.mock import patch
+
+from fungeon_UI import FungeonUI
+from fungeon_main import GameView
+from fungeon_loot import (
+    ITEMS,
+    ITEMS_BY_RARITY,
+    WEAPONS,
+    WEAPONS_BY_RARITY,
+)
+
+
+class InventoryLayoutTests(unittest.TestCase):
+    def setUp(self):
+        self.ui = FungeonUI()
+        self.inventory = {
+            f"item {index}": (index + 1, "rare")
+            for index in range(14)
+        }
+
+    def test_inventory_grid_hit_testing_and_scroll(self):
+        grid_left, card_width, card_height, row_height, grid_top, _ = (
+            self.ui._inventory_grid_metrics(800, 600)
+        )
+        first_row_y = grid_top - card_height
+        self.assertEqual(
+            self.ui.inventory_item_at(
+                grid_left + card_width / 2,
+                first_row_y + card_height / 2,
+                800,
+                600,
+                self.inventory,
+            ),
+            "item 0",
+        )
+        self.assertEqual(
+            self.ui.inventory_item_at(
+                grid_left + card_width + 12 + card_width / 2,
+                first_row_y + card_height / 2,
+                800,
+                600,
+                self.inventory,
+            ),
+            "item 1",
+        )
+        self.assertEqual(
+            self.ui.inventory_scroll_limit(800, 600, self.inventory),
+            2,
+        )
+        self.assertEqual(
+            self.ui.inventory_item_at(
+                grid_left + card_width / 2,
+                first_row_y + card_height / 2,
+                800,
+                600,
+                self.inventory,
+                scroll_offset=1,
+            ),
+            "item 2",
+        )
+
+    def test_player_diagram_equipment_slots_are_clickable(self):
+        self.assertEqual(self.ui.equipment_slot_at(525, 396, 800, 600), 1)
+        self.assertEqual(self.ui.equipment_slot_at(713, 396, 800, 600), 2)
+        self.assertIsNone(self.ui.equipment_slot_at(620, 250, 800, 600))
+
+    def test_inventory_overlay_draws_with_items_and_equipment(self):
+        draw_functions = (
+            "arcade.draw_circle_filled",
+            "arcade.draw_circle_outline",
+            "arcade.draw_line",
+            "arcade.draw_rect_filled",
+            "arcade.draw_rect_outline",
+            "arcade.draw_text",
+        )
+        inventory = {
+            **{
+                name: (1, definition["rarity"])
+                for name, definition in list(WEAPONS.items())[:5]
+            },
+            **{
+                name: (2, definition["rarity"])
+                for name, definition in list(ITEMS.items())[:5]
+            },
+        }
+        with ExitStack() as stack:
+            for function in draw_functions:
+                stack.enter_context(patch(function))
+            self.ui.draw_inventory(
+                800,
+                600,
+                inventory,
+                {1: "training sword"},
+                "training sword",
+                scroll_offset=1,
+            )
+
+    def test_selected_weapon_ability_is_equipment_gated_and_has_cooldown(self):
+        view = GameView.__new__(GameView)
+        view.ui = FungeonUI()
+        view.inventory = {
+            "training sword": (1, "common"),
+            "glacier fang": (1, "epic"),
+        }
+        view.slot_items = {1: "training sword", 2: "glacier fang"}
+        view.weapon_ability_cooldowns = {}
+        view.weapon_ability_effects = []
+        view.player_x = 100
+        view.player_y = 100
+
+        with patch.object(view, "show_status_message") as status, patch.object(
+            view,
+            "_stun_enemies_in_radius",
+        ) as stun:
+            self.assertFalse(view.activate_weapon_ability())
+            stun.assert_not_called()
+            status.reset_mock()
+
+            view.ui.select_slot(2)
+            self.assertTrue(view.activate_weapon_ability())
+            stun.assert_called_once_with(170, 1.4, 38)
+            self.assertEqual(view.weapon_ability_cooldowns["glacier fang"], 10)
+            status.assert_not_called()
+
+            self.assertFalse(view.activate_weapon_ability())
+            stun.assert_called_once()
+
+    def test_weapon_ability_requires_weapon_to_remain_in_inventory(self):
+        view = GameView.__new__(GameView)
+        view.ui = FungeonUI()
+        view.ui.select_slot(2)
+        view.inventory = {"training sword": (1, "common")}
+        view.slot_items = {2: "glacier fang"}
+        view.weapon_ability_cooldowns = {}
+
+        with patch.object(view, "show_status_message"), patch.object(
+            view,
+            "_stun_enemies_in_radius",
+        ) as stun:
+            self.assertFalse(view.activate_weapon_ability())
+        stun.assert_not_called()
+        self.assertEqual(view.weapon_ability_cooldowns, {})
+
+    def test_each_weapon_ability_effect_activates(self):
+        for weapon_name in ("glacier fang", "sunflare bow", "rift cleaver", "worldsplitter"):
+            with self.subTest(weapon=weapon_name):
+                view = GameView.__new__(GameView)
+                view.ui = FungeonUI()
+                view.inventory = {weapon_name: (1, WEAPONS[weapon_name]["rarity"])}
+                view.slot_items = {1: weapon_name}
+                view.weapon_ability_cooldowns = {}
+                view.weapon_ability_effects = []
+                view.explosion_effects = []
+                view.chain_lightning_effects = []
+                view.player_x = 100
+                view.player_y = 100
+                view.enemies = []
+                view.block_grid = SimpleNamespace(blocked_cells=[])
+                view.window = SimpleNamespace(width=800, height=600)
+
+                with (
+                    patch.object(view, "_stun_enemies_in_radius"),
+                    patch.object(view, "_damage_enemies_in_radius"),
+                ):
+                    self.assertTrue(view.activate_weapon_ability())
+
+                self.assertEqual(
+                    view.weapon_ability_cooldowns[weapon_name],
+                    WEAPONS[weapon_name]["ability"]["cooldown"],
+                )
+
+    def test_new_gear_has_valid_rarity_pools_and_ability_details(self):
+        for rarity, names in WEAPONS_BY_RARITY.items():
+            with self.subTest(kind="weapon", rarity=rarity):
+                self.assertTrue(names)
+                self.assertTrue(all(WEAPONS[name]["rarity"] == rarity for name in names))
+        for rarity, names in ITEMS_BY_RARITY.items():
+            with self.subTest(kind="item", rarity=rarity):
+                self.assertTrue(names)
+                self.assertTrue(all(ITEMS[name]["rarity"] == rarity for name in names))
+
+        description = self.ui._item_description("glacier fang", 1)
+        self.assertIn("Q: Glacial Nova", description)
+        self.assertIn("Freeze and wound enemies around you", description)
+
+    def test_active_effect_hud_shows_movement_and_weapon_ability_state(self):
+        with (
+            patch("arcade.draw_rect_filled"),
+            patch("arcade.draw_rect_outline"),
+            patch("arcade.draw_text") as draw_text,
+        ):
+            self.ui.draw_active_effects(
+                800,
+                12,
+                0,
+                0,
+                0.4,
+                7,
+                "Worldquake",
+                5,
+            )
+
+        labels = [call.args[0] for call in draw_text.call_args_list]
+        self.assertIn("SWIFT +40% 7.0s", labels)
+        self.assertIn("Q  Worldquake  5.0s", labels)
+
+
+class InventoryInteractionTests(unittest.TestCase):
+    def setUp(self):
+        self.view = GameView.__new__(GameView)
+        self.view.inventory = {
+            "training sword": (1, "common"),
+            "rusty dagger": (1, "common"),
+        }
+        self.view.slot_items = {1: "training sword", 2: "rusty dagger"}
+        self.view.inventory_menu_item = "training sword"
+        self.view.status_messages = []
+
+    def test_equipping_swaps_the_occupied_slot(self):
+        with patch.object(self.view, "show_status_message"):
+            self.view._handle_inventory_slot_click(2)
+
+        self.assertEqual(self.view.slot_items, {
+            1: "rusty dagger",
+            2: "training sword",
+        })
+        self.assertIsNone(self.view.inventory_menu_item)
+
+    def test_clicking_occupied_slot_without_selection_unequips(self):
+        self.view.inventory_menu_item = None
+        with patch.object(self.view, "show_status_message"):
+            self.view._handle_inventory_slot_click(1)
+
+        self.assertEqual(self.view.slot_items, {2: "rusty dagger"})
+
+    def test_mouse_wheel_scrolls_only_when_inventory_is_open(self):
+        self.view.inventory.update(
+            {
+                f"item {index}": (1, "common")
+                for index in range(14)
+            }
+        )
+        self.view.inventory_open = True
+        self.view.inventory_scroll_offset = 0
+        self.view.ui = FungeonUI()
+        self.view.window = SimpleNamespace(width=800, height=600)
+        self.view.on_mouse_scroll(100, 100, 0, -1)
+        self.assertEqual(self.view.inventory_scroll_offset, 1)
+
+        self.view.inventory_open = False
+        self.view.on_mouse_scroll(100, 100, 0, 1)
+        self.assertEqual(self.view.inventory_scroll_offset, 1)
+
+
+if __name__ == "__main__":
+    unittest.main()

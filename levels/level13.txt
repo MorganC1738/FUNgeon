@@ -1,0 +1,19 @@
+# Regular level: Assassins blink toward distant players.
+size 800 600
+player 400 80
+chest 400 220
+chest 140 180
+chest 660 180
+enemy assassin 160 520
+enemy assassin 640 520
+enemy assassin 400 500
+enemy spider 250 350
+enemy spider 550 350
+block 7 3
+block 7 4
+block 7 5
+block 12 3
+block 12 4
+block 12 5
+block 9 8
+block 10 8

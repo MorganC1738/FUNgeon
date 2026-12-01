@@ -1,0 +1,30 @@
+# Difficulty: Very hard - large enemy force and two golems.
+size 800 600
+
+player 400 80
+
+chest 400 220
+chest 100 500
+chest 700 500
+
+enemy golem 300 520
+enemy golem 500 520
+enemy orc 200 420
+enemy orc 600 420
+enemy wraith 400 500
+enemy spider 180 280
+enemy spider 620 280
+enemy bat 300 320
+enemy bat 480 360
+
+# New obstacle layout
+# Small islands weave through the large enemy force.
+block 4 4
+block 5 4
+block 14 4
+block 15 4
+block 8 7
+block 9 7
+block 10 7
+block 8 8
+block 10 8

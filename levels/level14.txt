@@ -1,0 +1,18 @@
+# Regular level: an angled barricade funnels both allies and enemies.
+size 800 600
+player 400 80
+chest 400 300
+chest 100 500
+chest 700 500
+enemy berserker 220 420
+enemy shaman 400 520
+enemy assassin 580 420
+enemy golem 400 460
+block 5 3
+block 6 3
+block 7 3
+block 8 3
+block 11 7
+block 12 7
+block 13 7
+block 14 7

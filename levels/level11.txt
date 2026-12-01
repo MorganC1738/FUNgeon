@@ -1,0 +1,15 @@
+# Regular level: Berserkers enter a rage below half health.
+size 800 600
+player 400 80
+chest 400 220
+chest 150 500
+chest 650 500
+enemy berserker 220 480
+enemy berserker 580 480
+enemy berserker 400 520
+block 6 4
+block 7 4
+block 12 4
+block 13 4
+block 9 7
+block 10 7

@@ -1,0 +1,19 @@
+# Regular level: Shamans heal nearby allies through stone cover.
+size 800 600
+player 400 90
+chest 400 280
+chest 120 300
+chest 680 300
+enemy shaman 180 500
+enemy shaman 620 500
+enemy orc 400 480
+enemy slime 300 350
+enemy slime 500 350
+block 4 7
+block 5 7
+block 6 7
+block 13 7
+block 14 7
+block 15 7
+block 9 4
+block 10 4

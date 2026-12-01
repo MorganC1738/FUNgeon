@@ -1,0 +1,29 @@
+# Difficulty: Hard - heavy hitters supported by fast enemies.
+size 800 600
+
+player 400 80
+
+chest 400 300
+chest 120 500
+chest 680 500
+chest 120 160
+chest 680 160
+
+enemy golem 300 500
+enemy golem 500 500
+enemy wraith 160 420
+enemy wraith 640 420
+enemy bat 250 250
+enemy bat 550 250
+enemy orc 400 450
+
+# New obstacle layout
+# Dense cover protects the two golems and creates outer lanes.
+block 5 9
+block 6 9
+block 13 9
+block 14 9
+block 7 5
+block 8 5
+block 11 5
+block 12 5

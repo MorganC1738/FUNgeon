@@ -1,0 +1,19 @@
+# Boss arena: evade the Frost Colossus's rotating cross volleys.
+size 800 600
+
+player 400 85
+
+chest 400 245
+chest 120 500
+chest 680 500
+
+enemy frost_colossus 400 475
+
+# New obstacle layout
+# Frost arena: a rotating cross pattern meets a low stone ring.
+block 6 8
+block 7 8
+block 12 8
+block 13 8
+block 4 4
+block 15 4

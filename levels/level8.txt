@@ -1,0 +1,17 @@
+# Boss arena: defeat The Dreadlord to open the exit.
+size 800 600
+
+player 400 90
+
+chest 400 250
+
+enemy boss 400 470
+
+# New obstacle layout
+# Dreadlord arena: staggered pillars make the radial burst readable.
+block 6 4
+block 6 5
+block 13 4
+block 13 5
+block 9 8
+block 10 8

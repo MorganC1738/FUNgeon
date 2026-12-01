@@ -1,0 +1,19 @@
+# Boss arena: survive the Storm Tyrant's fast dash and aimed fan volleys.
+size 800 600
+
+player 400 85
+
+chest 400 245
+chest 130 320
+chest 670 320
+
+enemy storm_tyrant 400 475
+
+# New obstacle layout
+# Storm arena: opposing cover behind the fast-dash boss.
+block 5 6
+block 5 7
+block 14 6
+block 14 7
+block 8 3
+block 11 3

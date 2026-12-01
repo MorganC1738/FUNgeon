@@ -1,0 +1,23 @@
+# Regular level: the fortress mix has three unique enemy abilities.
+size 800 600
+player 400 80
+chest 400 260
+chest 150 420
+chest 650 420
+chest 400 520
+enemy assassin 180 500
+enemy berserker 620 500
+enemy shaman 400 530
+enemy wraith 250 340
+enemy wraith 550 340
+enemy golem 400 420
+block 4 5
+block 5 5
+block 5 6
+block 14 5
+block 13 5
+block 13 6
+block 8 8
+block 9 8
+block 10 8
+block 11 8

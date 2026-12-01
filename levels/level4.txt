@@ -1,0 +1,25 @@
+# Difficulty: Easy - several fast, low-health enemies.
+size 800 600
+
+player 400 80
+
+chest 400 300
+chest 160 500
+
+enemy bat 170 420
+enemy bat 640 420
+enemy slime 300 500
+enemy slime 500 500
+enemy spider 400 430
+
+# Visible stone tiles form a small L-shaped obstacle.
+block 7 5
+block 7 6
+block 8 6
+
+# New obstacle layout
+# Corner cover makes the upper spawn points asymmetric.
+block 3 9
+block 4 9
+block 15 9
+block 16 9
