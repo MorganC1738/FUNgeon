@@ -5,12 +5,12 @@ import textwrap
 
 import arcade
 
-from fungeon_loot import ITEMS, WEAPONS
+from fungeon_loot import ARMOR, ITEMS, WEAPONS
 
 
 MAX_SPAWN_AMOUNT = 99
 MAX_COMMAND_LENGTH = 100
-MAX_OUTPUT_LINES = 12
+MAX_OUTPUT_LINES = 40
 
 
 @dataclass(frozen=True)
@@ -31,7 +31,7 @@ def parse_dev_command(command: str) -> DevCommandResult:
             "Commands: help | items | spawn <item name> [amount] | give all"
         )
     if normalized == "items":
-        names = sorted((*WEAPONS, *ITEMS))
+        names = sorted((*WEAPONS, *ITEMS, *ARMOR))
         return DevCommandResult("Available items: " + ", ".join(names))
     if normalized in ("give all", "give all items"):
         return DevCommandResult("Gave you 999 of every item.", give_all=True)
@@ -52,7 +52,7 @@ def parse_dev_command(command: str) -> DevCommandResult:
                 f"Amount must be between 1 and {MAX_SPAWN_AMOUNT}."
             )
     item_name = " ".join(parts[1:])
-    if item_name not in WEAPONS and item_name not in ITEMS:
+    if item_name not in WEAPONS and item_name not in ITEMS and item_name not in ARMOR:
         return DevCommandResult(
             f"Unknown item '{item_name}'. Type items to list valid names."
         )
@@ -150,6 +150,6 @@ class DevConsole:
 
     def _append(self, message: str):
         self.output_lines.extend(
-            textwrap.wrap(message, width=88, break_long_words=False) or [""]
+            textwrap.wrap(message, width=88, break_long_words=False, break_on_hyphens=False) or [""]
         )
         self.output_lines = self.output_lines[-MAX_OUTPUT_LINES:]

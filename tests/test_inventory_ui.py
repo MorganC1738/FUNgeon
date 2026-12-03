@@ -3,9 +3,14 @@ import unittest
 from types import SimpleNamespace
 from unittest.mock import patch
 
+import arcade
+
 from fungeon_UI import FungeonUI
 from fungeon_main import GameView
 from fungeon_loot import (
+    ARMOR,
+    ARMOR_BY_RARITY,
+    ARMOR_BY_TYPE,
     ITEMS,
     ITEMS_BY_RARITY,
     WEAPONS,
@@ -65,7 +70,8 @@ class InventoryLayoutTests(unittest.TestCase):
     def test_player_diagram_equipment_slots_are_clickable(self):
         self.assertEqual(self.ui.equipment_slot_at(525, 396, 800, 600), 1)
         self.assertEqual(self.ui.equipment_slot_at(713, 396, 800, 600), 2)
-        self.assertIsNone(self.ui.equipment_slot_at(620, 250, 800, 600))
+        self.assertEqual(self.ui.equipment_slot_at(620, 258, 800, 600), "belt")
+        self.assertIsNone(self.ui.equipment_slot_at(620, 150, 800, 600))
 
     def test_inventory_overlay_draws_with_items_and_equipment(self):
         draw_functions = (
@@ -192,7 +198,7 @@ class InventoryLayoutTests(unittest.TestCase):
             patch("arcade.draw_rect_outline"),
             patch("arcade.draw_text") as draw_text,
         ):
-            self.ui.draw_active_effects(
+            FungeonUI().draw_active_effects(
                 800,
                 12,
                 0,
@@ -235,6 +241,97 @@ class InventoryInteractionTests(unittest.TestCase):
             self.view._handle_inventory_slot_click(1)
 
         self.assertEqual(self.view.slot_items, {2: "rusty dagger"})
+
+    def test_armor_slots_reject_wrong_type_and_hotbar_equip(self):
+        self.view.inventory = {"leather mask": (1, "common")}
+        self.view.armor_slots = {}
+        self.view.base_max_health = 100
+        self.view.max_health = 100
+        self.view.health = 100
+        self.view.inventory_menu_item = "leather mask"
+
+        with patch.object(self.view, "show_status_message"):
+            self.view._handle_inventory_slot_click("belt")
+        self.assertEqual(self.view.armor_slots, {})
+
+        self.view.inventory_menu_item = "leather mask"
+        with patch.object(self.view, "show_status_message"):
+            self.view._handle_inventory_slot_click("mask")
+        self.assertEqual(self.view.armor_slots, {"mask": "leather mask"})
+        self.assertEqual(self.view.max_health, 110)
+        self.assertEqual(self.view.health, 110)
+
+        self.view.inventory_menu_item = "leather mask"
+        with patch.object(self.view, "show_status_message"):
+            self.view._handle_inventory_slot_click(1)
+        self.assertNotIn("leather mask", self.view.slot_items.values())
+
+    def test_phase_boots_flicker_teleports_and_has_cooldown(self):
+        view = GameView.__new__(GameView)
+        view.armor_slots = {"boots": "phase boots"}
+        view.armor_ability_cooldowns = {}
+        view.inventory = {"phase boots": (1, "rare")}
+        view.player_x = 100
+        view.player_y = 100
+        view.slash_angle = 0
+        view.window = SimpleNamespace(width=800, height=600)
+        view.block_grid = SimpleNamespace(
+            blocked_cells=[],
+            collides_circle=lambda x, y, radius: False,
+        )
+        view.weapon_ability_effects = []
+
+        self.assertTrue(view.activate_armor_ability("boots"))
+        self.assertEqual(view.player_x, 320)
+        self.assertEqual(view.player_y, 100)
+        self.assertEqual(view.armor_ability_cooldowns["phase boots"], 8)
+
+    def test_armor_abilities_have_independent_number_keys(self):
+        view = GameView.__new__(GameView)
+        view.dev_console = SimpleNamespace(is_open=False)
+        view.inventory_open = False
+        with patch.object(view, "activate_armor_ability") as activate:
+            for key, armor_type in (
+                (arcade.key.KEY_3, "mask"),
+                (arcade.key.KEY_4, "belt"),
+                (arcade.key.KEY_5, "boots"),
+            ):
+                view.on_key_press(key, 0)
+                activate.assert_called_with(armor_type)
+
+    def test_hud_lists_each_armor_ability_with_its_own_key(self):
+        with (
+            patch("arcade.draw_rect_filled"),
+            patch("arcade.draw_rect_outline"),
+            patch("arcade.draw_text") as draw_text,
+        ):
+            FungeonUI().draw_active_effects(
+                800,
+                0,
+                0,
+                0,
+                armor_abilities=[
+                    ("3", "Blood Pulse", 0),
+                    ("4", "Fortify", 4),
+                    ("5", "Flicker", 0),
+                ],
+            )
+        labels = [call.args[0] for call in draw_text.call_args_list]
+        self.assertIn("3  Blood Pulse  READY", labels)
+        self.assertIn("4  Fortify  4.0s", labels)
+        self.assertIn("5  Flicker  READY", labels)
+
+    def test_armor_catalog_has_three_types_unique_tiers_and_abilities(self):
+        for armor_type in ("mask", "belt", "boots"):
+            self.assertTrue(ARMOR_BY_TYPE[armor_type])
+        for rarity, names in ARMOR_BY_RARITY.items():
+            self.assertTrue(names)
+            self.assertTrue(all(ARMOR[name]["rarity"] == rarity for name in names))
+        self.assertGreater(ARMOR["void halo"]["health_bonus"], ARMOR["leather mask"]["health_bonus"])
+        self.assertEqual(ARMOR["phase boots"]["ability"]["name"], "Flicker")
+        self.assertEqual(ARMOR["chrono boots"]["ability"]["effect"], "flicker")
+        abilities = [armor["ability"]["effect"] for armor in ARMOR.values() if "ability" in armor]
+        self.assertGreaterEqual(len(set(abilities)), 8)
 
     def test_mouse_wheel_scrolls_only_when_inventory_is_open(self):
         self.view.inventory.update(

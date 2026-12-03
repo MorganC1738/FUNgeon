@@ -1,6 +1,7 @@
 """Arcade views and the main gameplay loop for FUNgeon."""
 
 import math
+import random
 
 import arcade
 from pyglet.window import key as pyglet_key
@@ -9,6 +10,7 @@ from dev_control import DevConsole
 from fungeon_UI import FungeonUI
 from fungeon_enemies import Boss, create_enemy
 from fungeon_loot import (
+    ARMOR,
     CHEST_HEIGHT,
     GroundItem,
     ITEMS,
@@ -46,9 +48,10 @@ EXPLOSION_EFFECT_DURATION = 0.28
 HOW_TO_PLAY_CONTROLS = (
     ("WASD / Arrow keys", "Move"),
     ("Left mouse click", "Attack toward cursor; use selected item"),
-    ("Q", "Use the selected-slot weapon ability, if equipped"),
+    ("Q", "Use selected-slot weapon ability"),
     ("E", "Open a nearby chest or pick up nearby loot"),
     ("1 / 2", "Select equipment slot"),
+    ("3 / 4 / 5", "Use mask / belt / boots ability"),
     ("Tab", "Open or close inventory"),
     ("Click inventory item", "Select it; click a slot box to equip"),
     ("Click occupied slot", "Unequip when no inventory item is selected"),
@@ -392,6 +395,7 @@ class GameView(arcade.View):
         self.chests = [Chest(x, y) for x, y in self.level.chests]
         self.ground_items = []
         self.status_messages: list[tuple[str, float]] = []
+        self.base_max_health = 100
         self.health = 100
         self.max_health = 100
         self.shield = 0
@@ -418,7 +422,9 @@ class GameView(arcade.View):
         self.inventory_menu_item = None
         self.inventory_scroll_offset = 0
         self.slot_items: dict[int, str] = {1: "training sword"}
+        self.armor_slots: dict[str, str] = {}
         self.weapon_ability_cooldowns: dict[str, float] = {}
+        self.armor_ability_cooldowns: dict[str, float] = {}
         self.weapon_ability_effects: list[tuple[float, float, float, float]] = []
         self.enemies = [
             create_enemy(enemy_type, x, y)
@@ -519,6 +525,24 @@ class GameView(arcade.View):
             if selected_weapon in WEAPONS
             else None
         )
+        armor_abilities = []
+        for armor_type, key_name in (
+            ("mask", "3"),
+            ("belt", "4"),
+            ("boots", "5"),
+        ):
+            armor_name, armor_ability = self._equipped_armor_ability(armor_type)
+            if armor_ability:
+                armor_abilities.append(
+                    (
+                        key_name,
+                        armor_ability["name"],
+                        getattr(self, "armor_ability_cooldowns", {}).get(
+                            armor_name,
+                            0,
+                        ),
+                    )
+                )
         self.ui.draw_active_effects(
             self.window.width,
             self.shield,
@@ -528,6 +552,7 @@ class GameView(arcade.View):
             self.movement_boost_timer,
             weapon_ability["name"] if weapon_ability else None,
             self.weapon_ability_cooldowns.get(selected_weapon, 0),
+            armor_abilities=armor_abilities,
         )
 
         nearest_item = self.closest_loot_in_range()
@@ -590,6 +615,7 @@ class GameView(arcade.View):
                 self.slot_items,
                 self.inventory_menu_item,
                 self.inventory_scroll_offset,
+                self.armor_slots,
             )
         if self.dev_console.is_open:
             self.dev_console.draw(self.window.width, self.window.height)
@@ -690,8 +716,60 @@ class GameView(arcade.View):
                 closest_distance_squared = distance_squared
         return closest_item
 
+    def _recalculate_armor_stats(self):
+        """Rebuild maximum health and other armor-derived stats."""
+        armor_slots = getattr(self, "armor_slots", {})
+        old_max_health = getattr(self, "max_health", 100)
+        health_bonus = sum(
+            ARMOR[item_name]["health_bonus"]
+            for item_name in armor_slots.values()
+            if item_name in ARMOR
+        )
+        base_max_health = getattr(self, "base_max_health", 100)
+        self.max_health = base_max_health + health_bonus
+        if hasattr(self, "health"):
+            if self.max_health >= old_max_health:
+                self.health = min(self.max_health, self.health + (self.max_health - old_max_health))
+            else:
+                self.health = min(self.health, self.max_health)
+
+    def _armor_effect_value(self, effect):
+        total = 0.0
+        for item_name in getattr(self, "armor_slots", {}).values():
+            armor = ARMOR.get(item_name)
+            if armor and armor["effect"] == effect:
+                total += armor["value"]
+        return total
+
+    def _armor_damage_multiplier(self):
+        damage = self._armor_effect_value("damage")
+        if any(ARMOR.get(name, {}).get("effect") == "voidmask" for name in getattr(self, "armor_slots", {}).values()):
+            damage += 25
+        return 1 + damage / 100
+
+    def _armor_movement_multiplier(self):
+        movement = self._armor_effect_value("movement")
+        if any(ARMOR.get(name, {}).get("effect") == "chronoboots" for name in getattr(self, "armor_slots", {}).values()):
+            movement += 50
+        return 1 + movement / 100
+
+    def _armor_lifesteal_percent(self):
+        lifesteal = self._armor_effect_value("lifesteal")
+        if any(ARMOR.get(name, {}).get("effect") == "voidmask" for name in getattr(self, "armor_slots", {}).values()):
+            lifesteal += 10
+        return lifesteal
+
     def damage_player(self, amount):
+        if random.random() * 100 < self._armor_effect_value("dodge"):
+            self.show_status_message("Dodged!")
+            return
+        if any(ARMOR.get(name, {}).get("effect") == "chronoboots" for name in getattr(self, "armor_slots", {}).values()):
+            dodge = 20
+            if random.random() * 100 < dodge:
+                self.show_status_message("Dodged!")
+                return
         remaining_damage = max(0, amount)
+        remaining_damage = round(remaining_damage * (1 - min(50, self._armor_effect_value("damage_reduction")) / 100))
         absorbed = min(self.shield, remaining_damage)
         self.shield -= absorbed
         self.health = max(0, self.health - (remaining_damage - absorbed))
@@ -703,6 +781,9 @@ class GameView(arcade.View):
         """Apply damage and award kill points consistently for attacks and items."""
         was_alive = enemy.is_alive
         enemy.take_damage(amount)
+        lifesteal = self._armor_lifesteal_percent()
+        if lifesteal > 0:
+            self.heal_player(amount * lifesteal / 100)
         if was_alive and not enemy.is_alive:
             self.score += enemy.points
 
@@ -1087,8 +1168,133 @@ class GameView(arcade.View):
             if hits:
                 self.damage_enemy(
                     enemy,
-                    round(weapon["damage"] * (1 + self.damage_boost)),
+                    round(weapon["damage"] * (1 + self.damage_boost) * self._armor_damage_multiplier()),
                 )
+
+    def _equipped_armor_ability(self, armor_type):
+        item_name = getattr(self, "armor_slots", {}).get(armor_type)
+        armor = ARMOR.get(item_name) if item_name else None
+        if armor:
+            return item_name, armor.get("ability")
+        return None, None
+
+    def _nearest_walkable_position(self, x, y, radius=22):
+        """Clamp a teleport position and return the nearest point outside solid walls."""
+        x = max(radius, min(self.window.width - radius, x))
+        y = max(58 + radius, min(self.window.height - radius, y))
+        if not self.block_grid.collides_circle(x, y, radius):
+            return x, y
+
+        candidates = []
+        step = 8
+        for offset_x in range(-240, 241, step):
+            for offset_y in range(-240, 241, step):
+                candidate_x = max(radius, min(self.window.width - radius, x + offset_x))
+                candidate_y = max(58 + radius, min(self.window.height - radius, y + offset_y))
+                if self.block_grid.collides_circle(candidate_x, candidate_y, radius):
+                    continue
+                distance = math.hypot(candidate_x - x, candidate_y - y)
+                candidates.append((distance, candidate_x, candidate_y))
+        if candidates:
+            _, candidate_x, candidate_y = min(candidates)
+            return candidate_x, candidate_y
+        return max(radius, min(self.window.width - radius, self.player_x)), max(58 + radius, min(self.window.height - radius, self.player_y))
+
+    def _armor_movement_direction(self):
+        keyboard = getattr(self, "keyboard_state", None)
+        if keyboard is None:
+            return 0, 0
+        try:
+            return (
+                int(keyboard[arcade.key.RIGHT] or keyboard[arcade.key.D])
+                - int(keyboard[arcade.key.LEFT] or keyboard[arcade.key.A]),
+                int(keyboard[arcade.key.UP] or keyboard[arcade.key.W])
+                - int(keyboard[arcade.key.DOWN] or keyboard[arcade.key.S]),
+            )
+        except (KeyError, AttributeError, TypeError):
+            return 0, 0
+
+    def activate_armor_ability(self, armor_type):
+        """Activate the ability on the selected armor type's dedicated key."""
+        armor_name, ability = self._equipped_armor_ability(armor_type)
+        if not armor_name or not ability:
+            self.show_status_message(f"No {armor_type} ability is equipped.")
+            return False
+        cooldowns = getattr(self, "armor_ability_cooldowns", {})
+        cooldown = cooldowns.get(armor_name, 0)
+        if cooldown > 0:
+            self.show_status_message(f"{ability['name']} ready in {cooldown:.1f}s.")
+            return False
+
+        effect = ability["effect"]
+        if effect == "flicker":
+            horizontal, vertical = self._armor_movement_direction()
+            if horizontal or vertical:
+                length = math.hypot(horizontal, vertical)
+                direction_x, direction_y = horizontal / length, vertical / length
+            else:
+                direction_x = math.cos(getattr(self, "slash_angle", 0))
+                direction_y = math.sin(getattr(self, "slash_angle", 0))
+            target_x = self.player_x + direction_x * ability["value"]
+            target_y = self.player_y + direction_y * ability["value"]
+            self.player_x, self.player_y = self._nearest_walkable_position(target_x, target_y, ability["radius"])
+            self.weapon_ability_effects.append((self.player_x, self.player_y, ability["radius"] * 3, 0.35))
+        elif effect in ("heal_pulse", "revive_guard", "world_guard"):
+            if effect == "world_guard":
+                self.shield = max(self.shield, ability["value"])
+            elif effect == "revive_guard":
+                self.heal_player(ability["value"])
+                self.shield = max(self.shield, 80)
+            else:
+                self.heal_player(ability["value"])
+        elif effect == "shield":
+            self.shield = max(self.shield, ability["value"])
+        elif effect == "speed_surge":
+            self.movement_boost = ability["value"] / 100
+            self.movement_boost_timer = ability["duration"]
+        elif effect == "damage_surge":
+            self.damage_boost = ability["value"] / 100
+            self.damage_boost_timer = ability["duration"]
+        elif effect == "nova":
+            self._damage_enemies_in_radius(ability["radius"], ability["value"])
+        elif effect in ("gravity_pull", "event_horizon"):
+            for enemy in self.enemies:
+                if not enemy.is_alive:
+                    continue
+                offset_x = self.player_x - enemy.center_x
+                offset_y = self.player_y - enemy.center_y
+                distance = math.hypot(offset_x, offset_y)
+                if distance <= ability["radius"]:
+                    if distance:
+                        enemy.center_x, enemy.center_y = self.block_grid.move_circle(enemy.center_x, enemy.center_y, offset_x * 0.35, offset_y * 0.35, enemy.size)
+                    enemy.apply_stun(ability["duration"])
+                    if effect == "event_horizon":
+                        self.damage_enemy(enemy, ability["value"])
+        elif effect == "thunderstep":
+            horizontal, vertical = self._armor_movement_direction()
+            if horizontal or vertical:
+                length = math.hypot(horizontal, vertical)
+                dx, dy = horizontal / length * 220, vertical / length * 220
+            else:
+                dx, dy = math.cos(getattr(self, "slash_angle", 0)) * 220, math.sin(getattr(self, "slash_angle", 0)) * 220
+            self.player_x, self.player_y = self._nearest_walkable_position(self.player_x + dx, self.player_y + dy, 22)
+            self._damage_enemies_in_radius(ability["radius"], ability["value"])
+        elif effect == "drain":
+            for enemy in self.enemies:
+                if enemy.is_alive and math.hypot(enemy.center_x - self.player_x, enemy.center_y - self.player_y) <= ability["radius"]:
+                    self.damage_enemy(enemy, ability["value"])
+                    self.heal_player(ability["value"] // 2)
+        elif effect == "void_nova":
+            for enemy in self.enemies:
+                if enemy.is_alive and math.hypot(enemy.center_x - self.player_x, enemy.center_y - self.player_y) <= ability["radius"]:
+                    self.damage_enemy(enemy, ability["value"])
+                    enemy.apply_stun(ability["duration"])
+        else:
+            raise ValueError(f"Unknown armor ability effect: {effect}")
+
+        cooldowns[armor_name] = ability["cooldown"]
+        self.armor_ability_cooldowns = cooldowns
+        return True
 
     def activate_weapon_ability(self):
         """Activate Q only for the weapon held in the currently selected slot."""
@@ -1224,6 +1430,9 @@ class GameView(arcade.View):
             self.window.show_view(GameOverView(self.level))
             return
         self.update_item_effects(delta_time)
+        regeneration = self._armor_effect_value("health_regeneration")
+        if regeneration > 0:
+            self.heal_player(regeneration * delta_time)
 
         if self.room_is_cleared and self.is_player_at_exit:
             self.advance_to_next_room()
@@ -1247,6 +1456,11 @@ class GameView(arcade.View):
             for weapon, remaining in self.weapon_ability_cooldowns.items()
             if remaining > delta_time
         }
+        self.armor_ability_cooldowns = {
+            armor: max(0, remaining - delta_time)
+            for armor, remaining in getattr(self, "armor_ability_cooldowns", {}).items()
+            if remaining > delta_time
+        }
         self.attack_cooldown_remaining = max(
             0,
             self.attack_cooldown_remaining - delta_time,
@@ -1259,7 +1473,8 @@ class GameView(arcade.View):
             # Normalize diagonal movement so it is not faster than straight movement.
             movement_speed = PLAYER_SPEED * (
                 0.55 if self.player_slow_timer > 0 else 1
-            ) * (1 + self.movement_boost)
+            ) * (1 + self.movement_boost) * self._armor_movement_multiplier()
+
             movement_x = horizontal / length * movement_speed * delta_time
             movement_y = vertical / length * movement_speed * delta_time
             if self.block_grid.blocked_cells:
@@ -1324,14 +1539,15 @@ class GameView(arcade.View):
                 if result.give_all:
                     self.inventory = {
                         item_name: (999, definition["rarity"])
-                        for item_name, definition in (*WEAPONS.items(), *ITEMS.items())
+                        for item_name, definition in (*WEAPONS.items(), *ITEMS.items(), *ARMOR.items())
                     }
                 elif result.item is not None:
-                    rarity = (
-                        WEAPONS[result.item]["rarity"]
-                        if result.item in WEAPONS
-                        else ITEMS[result.item]["rarity"]
-                    )
+                    if result.item in WEAPONS:
+                        rarity = WEAPONS[result.item]["rarity"]
+                    elif result.item in ARMOR:
+                        rarity = ARMOR[result.item]["rarity"]
+                    else:
+                        rarity = ITEMS[result.item]["rarity"]
                     self.ground_items.append(
                         GroundItem(
                             result.item,
@@ -1363,6 +1579,12 @@ class GameView(arcade.View):
             self.ui.select_slot(1)
         elif key == arcade.key.KEY_2:
             self.ui.select_slot(2)
+        elif key == arcade.key.KEY_3:
+            self.activate_armor_ability("mask")
+        elif key == arcade.key.KEY_4:
+            self.activate_armor_ability("belt")
+        elif key == arcade.key.KEY_5:
+            self.activate_armor_ability("boots")
         elif key == arcade.key.F:
             self.chests.append(Chest(self.player_x, self.player_y))
             self.show_status_message("Chest spawned!")
@@ -1448,6 +1670,41 @@ class GameView(arcade.View):
             self.attack(x, y)
 
     def _handle_inventory_slot_click(self, slot):
+        armor_slots = getattr(self, "armor_slots", None)
+        if armor_slots is None:
+            armor_slots = {}
+            self.armor_slots = armor_slots
+
+        if isinstance(slot, str):
+            if self.inventory_menu_item in self.inventory:
+                item_name = self.inventory_menu_item
+                armor = ARMOR.get(item_name)
+                if armor is None:
+                    self.show_status_message("Armor can only be equipped to an armor slot")
+                    self.inventory_menu_item = None
+                elif armor["armor_type"] != slot:
+                    self.show_status_message(f"{item_name} belongs in the {armor['armor_type']} slot")
+                    self.inventory_menu_item = None
+                else:
+                    if armor_slots.get(slot) == item_name:
+                        armor_slots.pop(slot)
+                        self.show_status_message(f"{item_name} unequipped")
+                    else:
+                        armor_slots[slot] = item_name
+                        self.show_status_message(f"{item_name} equipped in {slot} slot")
+                    self.inventory_menu_item = None
+                    self._recalculate_armor_stats()
+            elif slot in armor_slots:
+                item_name = armor_slots.pop(slot)
+                self._recalculate_armor_stats()
+                self.show_status_message(f"{item_name} unequipped")
+            return
+
+        if self.inventory_menu_item in ARMOR:
+            self.show_status_message("Armor cannot be equipped to the hotbar")
+            self.inventory_menu_item = None
+            return
+
         if self.inventory_menu_item in self.inventory:
             item_name = self.inventory_menu_item
             current_slot = next(

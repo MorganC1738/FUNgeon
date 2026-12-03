@@ -6,7 +6,7 @@ from pyglet.window import key as pyglet_key
 
 from dev_control import DevConsole, parse_dev_command
 from fungeon_main import GameView
-from fungeon_loot import GroundItem, ITEMS, WEAPONS
+from fungeon_loot import ARMOR, GroundItem, ITEMS, WEAPONS
 
 
 class DevCommandTests(unittest.TestCase):
@@ -54,7 +54,7 @@ class DevCommandTests(unittest.TestCase):
         console.submit()
         displayed_output = " ".join(console.output_lines)
 
-        for item_name in (*WEAPONS, *ITEMS):
+        for item_name in (*WEAPONS, *ITEMS, *ARMOR):
             with self.subTest(item=item_name):
                 self.assertIn(item_name, displayed_output)
 
@@ -140,15 +140,16 @@ class DevCommandTests(unittest.TestCase):
 
         view.on_key_press(arcade.key.ENTER, 0)
 
-        expected_names = set(WEAPONS) | set(ITEMS)
+        expected_names = set(WEAPONS) | set(ITEMS) | set(ARMOR)
         self.assertEqual(set(view.inventory), expected_names)
         for item_name in expected_names:
             with self.subTest(item=item_name):
-                expected_rarity = (
-                    WEAPONS[item_name]["rarity"]
-                    if item_name in WEAPONS
-                    else ITEMS[item_name]["rarity"]
-                )
+                if item_name in WEAPONS:
+                    expected_rarity = WEAPONS[item_name]["rarity"]
+                elif item_name in ARMOR:
+                    expected_rarity = ARMOR[item_name]["rarity"]
+                else:
+                    expected_rarity = ITEMS[item_name]["rarity"]
                 self.assertEqual(view.inventory[item_name], (999, expected_rarity))
         self.assertEqual(view.ground_items, [])
 

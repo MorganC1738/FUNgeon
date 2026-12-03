@@ -48,6 +48,29 @@ class ItemDefinition(TypedDict):
     duration: float
 
 
+ArmorType = Literal["mask", "belt", "boots"]
+
+
+class ArmorAbility(TypedDict):
+    name: str
+    description: str
+    effect: str
+    cooldown: float
+    value: int
+    radius: int
+    duration: float
+
+
+class ArmorDefinition(TypedDict):
+    rarity: Rarity
+    armor_type: ArmorType
+    description: str
+    health_bonus: int
+    effect: str
+    value: float
+    ability: NotRequired[ArmorAbility]
+
+
 class LootDrop(TypedDict):
     rarity: Rarity
     quantity: int
@@ -388,6 +411,52 @@ WEAPONS: dict[str, WeaponLootDefinition] = {
     },
 }
 
+# Armor uses dedicated mask, belt, and boots slots. Higher rarities add
+# passive effects and some grant a unique armor ability activated with Q.
+ARMOR: dict[str, ArmorDefinition] = {
+    "leather mask": {"rarity": "common", "armor_type": "mask", "description": "Gain 10 maximum health", "health_bonus": 10, "effect": "none", "value": 0},
+    "sturdy belt": {"rarity": "common", "armor_type": "belt", "description": "Gain 10 maximum health", "health_bonus": 10, "effect": "none", "value": 0},
+    "woven boots": {"rarity": "common", "armor_type": "boots", "description": "Gain 10 maximum health", "health_bonus": 10, "effect": "none", "value": 0},
+    "patchwork mask": {"rarity": "common", "armor_type": "mask", "description": "Gain 12 maximum health and 2 health/sec", "health_bonus": 12, "effect": "health_regeneration", "value": 2},
+    "coin belt": {"rarity": "common", "armor_type": "belt", "description": "Gain 12 maximum health and 5% damage", "health_bonus": 12, "effect": "damage", "value": 5},
+    "trail boots": {"rarity": "common", "armor_type": "boots", "description": "Gain 12 maximum health and 5% movement speed", "health_bonus": 12, "effect": "movement", "value": 5},
+
+    "fox mask": {"rarity": "uncommon", "armor_type": "mask", "description": "Gain 15 maximum health and 10% damage", "health_bonus": 15, "effect": "damage", "value": 10},
+    "traveler's belt": {"rarity": "uncommon", "armor_type": "belt", "description": "Gain 15 maximum health and 15% movement speed", "health_bonus": 15, "effect": "movement", "value": 15},
+    "swift boots": {"rarity": "uncommon", "armor_type": "boots", "description": "Gain 15 maximum health and 15% movement speed", "health_bonus": 15, "effect": "movement", "value": 15},
+    "mothwing mask": {"rarity": "uncommon", "armor_type": "mask", "description": "Gain 18 maximum health and dodge 5% of attacks", "health_bonus": 18, "effect": "dodge", "value": 5},
+    "spring belt": {"rarity": "uncommon", "armor_type": "belt", "description": "Gain 18 maximum health and 8% lifesteal", "health_bonus": 18, "effect": "lifesteal", "value": 8},
+    "stone-step boots": {"rarity": "uncommon", "armor_type": "boots", "description": "Gain 18 maximum health and reduce damage by 6%", "health_bonus": 18, "effect": "damage_reduction", "value": 6},
+
+    "bloodmoon mask": {"rarity": "rare", "armor_type": "mask", "description": "Gain 20 maximum health and heal 8% of damage dealt", "health_bonus": 20, "effect": "lifesteal", "value": 8, "ability": {"name": "Blood Pulse", "description": "Restore health and briefly burst damage", "effect": "heal_pulse", "cooldown": 12, "value": 35, "radius": 0, "duration": 5}},
+    "ironheart belt": {"rarity": "rare", "armor_type": "belt", "description": "Gain 20 maximum health and reduce damage by 12%", "health_bonus": 20, "effect": "damage_reduction", "value": 12},
+    "phase boots": {"rarity": "rare", "armor_type": "boots", "description": "Gain 20 maximum health and dodge 10% of attacks", "health_bonus": 20, "effect": "dodge", "value": 10, "ability": {"name": "Flicker", "description": "Dash forward through walls and obstacles", "effect": "flicker", "cooldown": 8, "value": 220, "radius": 22, "duration": 0}},
+    "mirror mask": {"rarity": "rare", "armor_type": "mask", "description": "Gain 22 maximum health and reflect 10% damage", "health_bonus": 22, "effect": "reflect", "value": 10},
+    "warden belt": {"rarity": "rare", "armor_type": "belt", "description": "Gain 22 maximum health and reduce damage by 15%", "health_bonus": 22, "effect": "damage_reduction", "value": 15, "ability": {"name": "Fortify", "description": "Gain a large shield immediately", "effect": "shield", "cooldown": 15, "value": 50, "radius": 0, "duration": 0}},
+    "rusher boots": {"rarity": "rare", "armor_type": "boots", "description": "Gain 22 maximum health and 25% movement speed", "health_bonus": 22, "effect": "movement", "value": 25},
+
+    "dragon visage": {"rarity": "epic", "armor_type": "mask", "description": "Gain 25 maximum health and 20% damage", "health_bonus": 25, "effect": "damage", "value": 20, "ability": {"name": "Dragonfire", "description": "Blast nearby enemies", "effect": "nova", "cooldown": 14, "value": 55, "radius": 155, "duration": 0}},
+    "aegis belt": {"rarity": "epic", "armor_type": "belt", "description": "Gain 25 maximum health and reduce damage by 18%", "health_bonus": 25, "effect": "damage_reduction", "value": 18},
+    "gale boots": {"rarity": "epic", "armor_type": "boots", "description": "Gain 25 maximum health and 30% movement speed", "health_bonus": 25, "effect": "movement", "value": 30, "ability": {"name": "Gale Rush", "description": "Gain a burst of extreme movement speed", "effect": "speed_surge", "cooldown": 18, "value": 80, "radius": 0, "duration": 4}},
+    "seraph mask": {"rarity": "epic", "armor_type": "mask", "description": "Gain 28 maximum health and regenerate 4 health/sec", "health_bonus": 28, "effect": "health_regeneration", "value": 4, "ability": {"name": "Radiant Revival", "description": "Restore 60 health", "effect": "heal_pulse", "cooldown": 20, "value": 60, "radius": 0, "duration": 0}},
+    "gravity belt": {"rarity": "epic", "armor_type": "belt", "description": "Gain 28 maximum health and pull nearby enemies", "health_bonus": 28, "effect": "gravity", "value": 20, "ability": {"name": "Gravity Pull", "description": "Pull and damage nearby enemies", "effect": "gravity_pull", "cooldown": 16, "value": 40, "radius": 260, "duration": 0}},
+    "quake boots": {"rarity": "epic", "armor_type": "boots", "description": "Gain 28 maximum health and deal 8 damage on dodge", "health_bonus": 28, "effect": "dodge", "value": 8},
+
+    "celestial crown": {"rarity": "legendary", "armor_type": "mask", "description": "Gain 35 maximum health and regenerate 3 health/sec", "health_bonus": 35, "effect": "health_regeneration", "value": 3, "ability": {"name": "Celestial Blessing", "description": "Restore health and grant 80 shield", "effect": "revive_guard", "cooldown": 28, "value": 80, "radius": 0, "duration": 0}},
+    "titan belt": {"rarity": "legendary", "armor_type": "belt", "description": "Gain 35 maximum health and reduce damage by 25%", "health_bonus": 35, "effect": "damage_reduction", "value": 25},
+    "stormwalk boots": {"rarity": "legendary", "armor_type": "boots", "description": "Gain 35 maximum health and 40% movement speed", "health_bonus": 35, "effect": "movement", "value": 40, "ability": {"name": "Thunderstep", "description": "Flicker forward and damage enemies at the destination", "effect": "thunderstep", "cooldown": 12, "value": 70, "radius": 180, "duration": 0}},
+    "eclipse mask": {"rarity": "legendary", "armor_type": "mask", "description": "Gain 38 maximum health and 18% lifesteal", "health_bonus": 38, "effect": "lifesteal", "value": 18, "ability": {"name": "Solar Eclipse", "description": "Drain nearby enemies and restore health", "effect": "drain", "cooldown": 24, "value": 45, "radius": 220, "duration": 0}},
+    "prism belt": {"rarity": "legendary", "armor_type": "belt", "description": "Gain 38 maximum health and 20% damage", "health_bonus": 38, "effect": "damage", "value": 20, "ability": {"name": "Overcharge", "description": "Increase weapon damage for 8 seconds", "effect": "damage_surge", "cooldown": 30, "value": 80, "radius": 0, "duration": 8}},
+    "windrunner boots": {"rarity": "legendary", "armor_type": "boots", "description": "Gain 38 maximum health and dodge 18% of attacks", "health_bonus": 38, "effect": "dodge", "value": 18, "ability": {"name": "Double Flicker", "description": "Dash twice as far through all obstacles", "effect": "flicker", "cooldown": 10, "value": 440, "radius": 22, "duration": 0}},
+
+    "void halo": {"rarity": "mythic", "armor_type": "mask", "description": "Gain 50 maximum health, 25% damage, and 10% lifesteal", "health_bonus": 50, "effect": "voidmask", "value": 25, "ability": {"name": "Void Nova", "description": "Damage and stun every enemy around you", "effect": "void_nova", "cooldown": 24, "value": 90, "radius": 310, "duration": 2}},
+    "world-eater belt": {"rarity": "mythic", "armor_type": "belt", "description": "Gain 50 maximum health and reduce damage by 35%", "health_bonus": 50, "effect": "damage_reduction", "value": 35, "ability": {"name": "World Guard", "description": "Gain 150 shield and fortify incoming damage", "effect": "world_guard", "cooldown": 35, "value": 150, "radius": 0, "duration": 0}},
+    "chrono boots": {"rarity": "mythic", "armor_type": "boots", "description": "Gain 50 maximum health, 50% movement speed, and 20% dodge", "health_bonus": 50, "effect": "chronoboots", "value": 50, "ability": {"name": "Flicker", "description": "Teleport forward through walls, enemies, and hazards", "effect": "flicker", "cooldown": 5, "value": 300, "radius": 22, "duration": 0}},
+    "starforged mask": {"rarity": "mythic", "armor_type": "mask", "description": "Gain 55 maximum health, 30% damage, and 15% lifesteal", "health_bonus": 55, "effect": "voidmask", "value": 30},
+    "singularity belt": {"rarity": "mythic", "armor_type": "belt", "description": "Gain 55 maximum health and reduce damage by 40%", "health_bonus": 55, "effect": "damage_reduction", "value": 40, "ability": {"name": "Event Horizon", "description": "Pull, damage, and stun nearby enemies", "effect": "event_horizon", "cooldown": 32, "value": 110, "radius": 300, "duration": 2.5}},
+    "godspeed boots": {"rarity": "mythic", "armor_type": "boots", "description": "Gain 55 maximum health and 60% movement speed", "health_bonus": 55, "effect": "movement", "value": 60, "ability": {"name": "Infinite Flicker", "description": "Dash 500 pixels through every obstacle", "effect": "flicker", "cooldown": 4, "value": 500, "radius": 22, "duration": 0}},
+}
+
 # Consumables have distinct effects and are grouped with weapon rarities.
 ITEMS: dict[str, ItemDefinition] = {
     "health potion": {
@@ -591,6 +660,15 @@ RARITY_ORDER: tuple[Rarity, ...] = (
     "mythic",
 )
 
+ARMOR_BY_RARITY: dict[Rarity, tuple[str, ...]] = {
+    rarity: tuple(name for name, armor in ARMOR.items() if armor["rarity"] == rarity)
+    for rarity in RARITY_ORDER
+}
+ARMOR_BY_TYPE: dict[ArmorType, tuple[str, ...]] = {
+    armor_type: tuple(name for name, armor in ARMOR.items() if armor["armor_type"] == armor_type)
+    for armor_type in ("mask", "belt", "boots")
+}
+
 # Cache weapon and item pools; these catalogs are static during gameplay.
 WEAPONS_BY_RARITY: dict[Rarity, tuple[str, ...]] = {
     rarity: tuple(
@@ -652,6 +730,15 @@ LOOT_COLORS = {
     "event horizon": (145, 95, 235),
     "rift cleaver": (205, 85, 255),
     "worldsplitter": (255, 100, 145),
+    "leather mask": (155, 125, 95), "fox mask": (205, 155, 110),
+    "bloodmoon mask": (210, 75, 95), "dragon visage": (235, 110, 65),
+    "celestial crown": (255, 210, 95), "void halo": (155, 95, 255),
+    "sturdy belt": (145, 115, 75), "traveler's belt": (120, 175, 130),
+    "ironheart belt": (170, 150, 115), "aegis belt": (105, 155, 215),
+    "titan belt": (210, 185, 90), "world-eater belt": (175, 75, 210),
+    "woven boots": (125, 115, 95), "swift boots": (105, 205, 155),
+    "phase boots": (125, 175, 220), "gale boots": (170, 220, 205),
+    "stormwalk boots": (95, 180, 255), "chrono boots": (225, 145, 255),
     "health potion": (225, 75, 95),
     "bomb": (245, 125, 55),
     "smoke bomb": (145, 155, 175),
@@ -843,12 +930,18 @@ class Chest:
                 weights=rarity_weights,
                 k=1,
             )[0]
-            # The first slot guarantees a weapon; later slots favor utility items.
-            item_pool = (
-                ITEMS_BY_RARITY[rarity]
-                if drop_index and random.random() < 0.9
-                else WEAPONS_BY_RARITY[rarity]
-            )
+            # The first slot guarantees a weapon; later slots can drop
+            # consumables, armor, or additional weapons.
+            if drop_index:
+                roll = random.random()
+                if roll < 0.65:
+                    item_pool = ITEMS_BY_RARITY[rarity]
+                elif roll < 0.85:
+                    item_pool = ARMOR_BY_RARITY[rarity]
+                else:
+                    item_pool = WEAPONS_BY_RARITY[rarity]
+            else:
+                item_pool = WEAPONS_BY_RARITY[rarity]
             item = random.choice(item_pool)
             if item not in loot:
                 loot[item] = {"rarity": rarity, "quantity": 0}

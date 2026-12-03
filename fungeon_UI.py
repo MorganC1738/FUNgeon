@@ -3,7 +3,7 @@
 import arcade
 
 # Use the loot module's palette as the single source of rarity colors.
-from fungeon_loot import ITEMS, LOOT_COLORS, RARITY_COLORS, WEAPONS
+from fungeon_loot import ARMOR, ITEMS, LOOT_COLORS, RARITY_COLORS, WEAPONS
 
 
 HEALTH_BACKGROUND = (75, 43, 52)
@@ -48,6 +48,9 @@ class FungeonUI:
         movement_boost_timer=0,
         weapon_ability_name=None,
         weapon_ability_cooldown=0,
+        armor_ability_name=None,
+        armor_ability_cooldown=0,
+        armor_abilities=(),
     ):
         """Show persistent buffs just above the bottom-right equipment slots."""
         active_effects = []
@@ -77,6 +80,26 @@ class FungeonUI:
                 (
                     f"Q  {weapon_ability_name}  {ability_state}",
                     (190, 145, 255),
+                )
+            )
+        if armor_ability_name:
+            ability_state = (
+                "READY"
+                if armor_ability_cooldown <= 0
+                else f"{armor_ability_cooldown:.1f}s"
+            )
+            active_effects.append(
+                (
+                    f"ARMOR  {armor_ability_name}  {ability_state}",
+                    (255, 190, 110),
+                )
+            )
+        for key_name, ability_name, cooldown in armor_abilities:
+            ability_state = "READY" if cooldown <= 0 else f"{cooldown:.1f}s"
+            active_effects.append(
+                (
+                    f"{key_name}  {ability_name}  {ability_state}",
+                    (255, 190, 110),
                 )
             )
 
@@ -110,6 +133,7 @@ class FungeonUI:
         slot_items,
         selected_item,
         scroll_offset=0,
+        armor_slots=None,
     ):
         arcade.draw_rect_filled(
             arcade.XYWH(
@@ -260,6 +284,7 @@ class FungeonUI:
             inventory,
             slot_items,
             selected_item,
+            armor_slots,
         )
 
     def _draw_player_equipment_panel(
@@ -269,7 +294,9 @@ class FungeonUI:
         inventory,
         slot_items,
         selected_item,
+        armor_slots=None,
     ):
+        armor_slots = armor_slots or {}
         divider_x = screen_width * 0.56
         right_left = divider_x + 12
         right_width = screen_width - right_left - 24
@@ -431,6 +458,26 @@ class FungeonUI:
                     anchor_x="center",
                 )
 
+        armor_slot_y = screen_height * 0.43
+        armor_width = min(104, right_width * 0.29)
+        armor_slot_centers = (
+            right_left + armor_width / 2 + 4,
+            right_left + right_width / 2,
+            right_left + right_width - armor_width / 2 - 4,
+        )
+        for armor_type, armor_x in zip(("mask", "belt", "boots"), armor_slot_centers):
+            item_name = armor_slots.get(armor_type)
+            item_data = inventory.get(item_name) if item_name else None
+            border_color = RARITY_COLORS.get(item_data[1], SLOT_SELECTED) if item_data else (92, 108, 132)
+            arcade.draw_rect_filled(arcade.XYWH(armor_x, armor_slot_y, armor_width, 58), (35, 44, 61))
+            arcade.draw_rect_outline(arcade.XYWH(armor_x, armor_slot_y, armor_width, 58), border_color, border_width=2)
+            arcade.draw_text(armor_type.upper(), armor_x, armor_slot_y + 15, ACCENT_COLOR, font_size=10, bold=True, anchor_x="center")
+            if item_name:
+                arcade.draw_text(item_name[:18], armor_x, armor_slot_y - 8, TEXT_COLOR, font_size=9, bold=True, anchor_x="center")
+                arcade.draw_text("ARMOR", armor_x, armor_slot_y - 23, border_color, font_size=8, anchor_x="center")
+            else:
+                arcade.draw_text("EMPTY", armor_x, armor_slot_y - 10, (150, 162, 181), font_size=9, bold=True, anchor_x="center")
+
         details_x = right_left + 12
         details_width = right_width - 24
         details_center_y = screen_height * 0.28
@@ -472,7 +519,7 @@ class FungeonUI:
             )
 
         arcade.draw_text(
-            "Click an item, then click SLOT 1 or 2 to equip.",
+            "Click a weapon/consumable for SLOT 1/2; click armor for its type.",
             details_x,
             panel_bottom + 74,
             ACCENT_COLOR,
@@ -540,6 +587,20 @@ class FungeonUI:
                 and slot_y - slot_height / 2 <= y <= slot_y + slot_height / 2
             ):
                 return slot
+
+        armor_slot_y = screen_height * 0.43
+        armor_width = min(104, right_width * 0.29)
+        armor_slot_centers = (
+            right_left + armor_width / 2 + 4,
+            right_left + right_width / 2,
+            right_left + right_width - armor_width / 2 - 4,
+        )
+        for armor_type, armor_x in zip(("mask", "belt", "boots"), armor_slot_centers):
+            if (
+                armor_x - armor_width / 2 <= x <= armor_x + armor_width / 2
+                and armor_slot_y - 29 <= y <= armor_slot_y + 29
+            ):
+                return armor_type
         return None
 
     def inventory_scroll_limit(self, screen_width, screen_height, inventory):
@@ -590,6 +651,12 @@ class FungeonUI:
                     f"{ability['description']}"
                 )
             return description
+        if item_name in ARMOR:
+            armor = ARMOR[item_name]
+            effect = f"  |  {armor['description']}" if armor["effect"] != "none" else ""
+            ability = armor.get("ability")
+            ability_text = f"  |  Q: {ability['name']} - {ability['description']}" if ability else ""
+            return f"{armor['armor_type'].title()} armor  |  +{armor['health_bonus']} max health{effect}{ability_text}  ({amount} available)"
         item = ITEMS[item_name]
         return f"{item['description']}  ({amount} available)"
 
