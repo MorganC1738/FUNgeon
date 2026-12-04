@@ -8,7 +8,8 @@ from pyglet.window import key as pyglet_key
 
 from dev_control import DevConsole
 from fungeon_UI import FungeonUI
-from fungeon_enemies import Boss, create_enemy
+from fungeon_enemies import MIN_ENEMY_DAMAGE, Boss, create_enemy
+from fungeon_index import ItemIndexView, record_discoveries, record_discovery
 from fungeon_loot import (
     ARMOR,
     CHEST_HEIGHT,
@@ -43,6 +44,13 @@ STATUS_MESSAGE_LINE_HEIGHT = 24
 BOMB_FUSE = 1.0
 CHAIN_EFFECT_DURATION = 0.45
 EXPLOSION_EFFECT_DURATION = 0.28
+NORMAL_ROOMS_PER_BOSS = 5
+ENEMY_HEALTH_START_MULTIPLIER = 0.65
+ENEMY_HEALTH_PER_MINUTE = 0.10
+ENEMY_HEALTH_MAX_MULTIPLIER = 1.5
+ENEMY_DAMAGE_START_MULTIPLIER = 0.5
+ENEMY_DAMAGE_PER_MINUTE = 0.12
+ENEMY_DAMAGE_MAX_MULTIPLIER = 2.0
 
 # Keep this guide in sync whenever gameplay controls or progression features change.
 HOW_TO_PLAY_CONTROLS = (
@@ -58,26 +66,17 @@ HOW_TO_PLAY_CONTROLS = (
     ("Mouse wheel (inventory)", "Scroll through your item list"),
     ("P", "Open the developer console; type help for test commands"),
     ("F", "Spawn a chest at your position"),
-    ("H / Esc / Backspace", "Open help / return to the main menu"),
-    ("Enter / Space", "Start; Enter also restarts after defeat"),
 )
 
 HOW_TO_PLAY_STEPS = (
-    "1. Explore the room and open chests with E.",
-    "2. Collect dropped gear with E, then equip it",
-    "   from the inventory. Select slots 1/2, click to attack",
-    "   or use an equipped consumable, and press Q for the",
-    "   selected-slot weapon's ability when available.",
-    "3. Defeat every enemy to reveal the exit at the",
-    "   top center of the room.",
-    "4. Walk into the glowing exit to enter another",
-    "   randomly chosen room. Health and gear persist.",
-    "",
-    "Boss arenas are tougher: watch their attack",
-    "telegraphs and move out of the marked danger lanes.",
-    "Testing only: press P for the developer console.",
-    "Use items to list gear, spawn <item name> [amount], or give all.",
-    "If health reaches zero, press Enter to restart.",
+    "- Open chests and collect dropped gear with E.",
+    "- Equip gear in your inventory; use abilities.",
+    "- Defeat every enemy to open the exit.",
+    "- Enter the exit to continue to a new room.",
+    "- Every 5 normal rooms leads to a boss.",
+    "- Beat a boss to start a new floor.",
+    "- New enemy groups unlock on later floors.",
+    "- Enemies grow stronger; chests improve over time.",
 )
 
 
@@ -191,11 +190,28 @@ class MenuView(arcade.View):
             anchor_x="center",
         )
         arcade.draw_text(
-            "ENTER / SPACE to start  |  H or HOW TO PLAY for controls",
+            "ITEM INDEX",
             center_x,
-            center_y - 150,
+            center_y - 119,
+            ACCENT,
+            font_size=16,
+            bold=True,
+            anchor_x="center",
+        )
+        arcade.draw_text(
+            "ENTER / SPACE: Start  |  H: Help  |  I: Index  |  ESC: Quit",
+            center_x,
+            center_y - 165,
             (180, 190, 210),
             font_size=14,
+            anchor_x="center",
+        )
+        arcade.draw_text(
+            "Browse the index with UP / DOWN or the mouse wheel; ESC returns.",
+            center_x,
+            center_y - 187,
+            (180, 190, 210),
+            font_size=10,
             anchor_x="center",
         )
 
@@ -220,19 +236,19 @@ class MenuView(arcade.View):
         arcade.draw_text(
             "HOW TO PLAY",
             center_x,
-            center_y + 235,
+            center_y + 225,
             TEXT,
             font_size=34,
             bold=True,
             anchor_x="center",
         )
 
-        left_x = 55
+        left_x = center_x - 350
         right_x = center_x + 20
         arcade.draw_text(
             "CONTROLS",
             left_x,
-            center_y + 180,
+            center_y + 170,
             ACCENT,
             font_size=19,
             bold=True,
@@ -240,14 +256,14 @@ class MenuView(arcade.View):
         arcade.draw_text(
             "PROGRESSION",
             right_x,
-            center_y + 180,
+            center_y + 170,
             ACCENT,
             font_size=19,
             bold=True,
         )
 
         for index, (binding, description) in enumerate(HOW_TO_PLAY_CONTROLS):
-            y = center_y + 140 - index * 27
+            y = center_y + 132 - index * 22
             arcade.draw_text(
                 binding,
                 left_x,
@@ -268,39 +284,36 @@ class MenuView(arcade.View):
             arcade.draw_text(
                 text,
                 right_x,
-                center_y + 140 - index * 32,
+                center_y + 132 - index * 32,
                 TEXT if text else (180, 190, 210),
-                font_size=14,
+                font_size=11,
             )
 
         self.draw_menu_button(
             center_x,
-            center_y - 250,
+            center_y - 245,
             190,
             42,
             "BACK",
             ACCENT,
         )
-        arcade.draw_text(
-            "Press H, ESC, or BACKSPACE to return",
-            center_x,
-            center_y - 283,
-            (180, 190, 210),
-            font_size=12,
-            anchor_x="center",
-        )
 
     def start_game(self):
+        record_discovery("training sword")
         self.window.show_view(GameView(self.level))
 
     def on_key_press(self, key, modifiers):
         if self.showing_controls:
-            if key in (arcade.key.ESCAPE, arcade.key.BACKSPACE, arcade.key.H):
+            if key in (arcade.key.ESCAPE, arcade.key.H):
                 self.showing_controls = False
         elif key == arcade.key.H:
             self.showing_controls = True
+        elif key == arcade.key.I:
+            self.window.show_view(ItemIndexView(self))
         elif key in (arcade.key.ENTER, arcade.key.SPACE):
             self.start_game()
+        elif key == arcade.key.ESCAPE:
+            self.window.close()
 
     def on_mouse_press(self, x, y, button, modifiers):
         if button != arcade.MOUSE_BUTTON_LEFT:
@@ -311,7 +324,7 @@ class MenuView(arcade.View):
         if self.showing_controls:
             inside_back = (
                 center_x - 95 <= x <= center_x + 95
-                and center_y - 271 <= y <= center_y - 229
+                and center_y - 266 <= y <= center_y - 224
             )
             if inside_back:
                 self.showing_controls = False
@@ -325,10 +338,16 @@ class MenuView(arcade.View):
             center_x - 125 <= x <= center_x + 125
             and center_y - 105 <= y <= center_y - 67
         )
+        index_button = (
+            center_x - 125 <= x <= center_x + 125
+            and center_y - 138 <= y <= center_y - 100
+        )
         if start_button:
             self.start_game()
         elif controls_button:
             self.showing_controls = True
+        elif index_button:
+            self.window.show_view(ItemIndexView(self))
 
 
 class GameOverView(arcade.View):
@@ -384,6 +403,10 @@ class GameView(arcade.View):
     def __init__(self, level: Level | None = None):
         super().__init__()
         self.level = level if level is not None else load_level()
+        self.floor = 1
+        self.rooms_cleared = 0
+        self.normal_rooms_since_boss = 0
+        self.elapsed_time = 0.0
         # Instantiate room entities from the parsed level spawn records.
         self.block_grid = BlockGrid(
             self.level.width,
@@ -392,7 +415,10 @@ class GameView(arcade.View):
         )
         self.player_x, self.player_y = self.level.player_start
         self.keyboard_state = pyglet_key.KeyStateHandler()
-        self.chests = [Chest(x, y) for x, y in self.level.chests]
+        self.chests = [
+            Chest(x, y, rooms_cleared=self.rooms_cleared)
+            for x, y in self.level.chests
+        ]
         self.ground_items = []
         self.status_messages: list[tuple[str, float]] = []
         self.base_max_health = 100
@@ -426,10 +452,7 @@ class GameView(arcade.View):
         self.weapon_ability_cooldowns: dict[str, float] = {}
         self.armor_ability_cooldowns: dict[str, float] = {}
         self.weapon_ability_effects: list[tuple[float, float, float, float]] = []
-        self.enemies = [
-            create_enemy(enemy_type, x, y)
-            for enemy_type, x, y in self.level.enemies
-        ]
+        self.enemies = self.create_room_enemies()
         self.slash_angle = 0
         self.slash_elapsed = SLASH_DURATION
         self.slash_type = "slash"
@@ -462,12 +485,19 @@ class GameView(arcade.View):
             font_size=16,
         )
         arcade.draw_text(
-            f"Score: {self.score}",
+            f"Floor: {self.floor}",
             20,
             self.window.height - 32,
             TEXT,
             font_size=18,
             bold=True,
+        )
+        arcade.draw_text(
+            f"Score: {self.score}",
+            20,
+            self.window.height - 56,
+            TEXT,
+            font_size=14,
         )
         for chest in self.chests:
             chest.draw()
@@ -675,8 +705,28 @@ class GameView(arcade.View):
         )
 
     def advance_to_next_room(self):
+        # Five normal room clears unlock a boss; beating one advances the floor.
+        boss_room = any(isinstance(enemy, Boss) for enemy in self.enemies)
+        if boss_room:
+            self.floor += 1
+            self.normal_rooms_since_boss = 0
+            next_is_boss = False
+        else:
+            self.normal_rooms_since_boss += 1
+            next_is_boss = (
+                self.normal_rooms_since_boss >= NORMAL_ROOMS_PER_BOSS
+            )
+            if next_is_boss:
+                self.normal_rooms_since_boss = 0
+        self.rooms_cleared += 1
+
         # Replace room entities but retain player health, score, and equipment.
-        self.level = load_level(next_level_path(self.level.source_path))
+        next_path = next_level_path(
+            self.level.source_path,
+            boss_room=next_is_boss,
+            floor=self.floor,
+        )
+        self.level = load_level(next_path)
         self.block_grid = BlockGrid(
             self.level.width,
             self.level.height,
@@ -684,14 +734,45 @@ class GameView(arcade.View):
         )
         self.player_x, self.player_y = self.level.player_start
         self.player_slow_timer = 0
-        self.chests = [Chest(x, y) for x, y in self.level.chests]
-        self.enemies = [
-            create_enemy(enemy_type, x, y)
+        self.chests = [
+            Chest(x, y, rooms_cleared=self.rooms_cleared)
+            for x, y in self.level.chests
+        ]
+        self.enemies = self.create_room_enemies()
+        self.ground_items.clear()
+        self.show_status_message(
+            f"Floor {self.floor}!" if boss_room else "A new room!"
+        )
+        self.window.set_size(self.level.width, self.level.height)
+
+    def enemy_stat_multipliers(self):
+        """Scale enemy health and damage with active run time, with safe caps."""
+        elapsed_minutes = max(0, self.elapsed_time) / 60
+        return (
+            min(
+                ENEMY_HEALTH_MAX_MULTIPLIER,
+                ENEMY_HEALTH_START_MULTIPLIER
+                + ENEMY_HEALTH_PER_MINUTE * elapsed_minutes,
+            ),
+            min(
+                ENEMY_DAMAGE_MAX_MULTIPLIER,
+                ENEMY_DAMAGE_START_MULTIPLIER
+                + ENEMY_DAMAGE_PER_MINUTE * elapsed_minutes,
+            ),
+        )
+
+    def create_room_enemies(self):
+        health_multiplier, damage_multiplier = self.enemy_stat_multipliers()
+        return [
+            create_enemy(
+                enemy_type,
+                x,
+                y,
+                health_multiplier=health_multiplier,
+                damage_multiplier=damage_multiplier,
+            )
             for enemy_type, x, y in self.level.enemies
         ]
-        self.ground_items.clear()
-        self.show_status_message("A new room!")
-        self.window.set_size(self.level.width, self.level.height)
 
     def show_status_message(self, message):
         # Keep only recent action feedback; each entry fades independently.
@@ -768,8 +849,13 @@ class GameView(arcade.View):
             if random.random() * 100 < dodge:
                 self.show_status_message("Dodged!")
                 return
-        remaining_damage = max(0, amount)
-        remaining_damage = round(remaining_damage * (1 - min(50, self._armor_effect_value("damage_reduction")) / 100))
+        if amount <= 0:
+            return
+        damage_reduction = min(50, self._armor_effect_value("damage_reduction"))
+        remaining_damage = max(
+            MIN_ENEMY_DAMAGE,
+            round(amount * (1 - damage_reduction / 100)),
+        )
         absorbed = min(self.shield, remaining_damage)
         self.shield -= absorbed
         self.health = max(0, self.health - (remaining_damage - absorbed))
@@ -786,6 +872,133 @@ class GameView(arcade.View):
             self.heal_player(amount * lifesteal / 100)
         if was_alive and not enemy.is_alive:
             self.score += enemy.points
+
+    def _phase_exchange(self, radius, stun_duration):
+        targets = [
+            enemy
+            for enemy in self.enemies
+            if enemy.is_alive
+            and math.hypot(
+                enemy.center_x - self.player_x,
+                enemy.center_y - self.player_y,
+            ) <= radius
+        ]
+        if not targets:
+            self.show_status_message("No enemy is close enough to exchange with.")
+            return False
+        target = min(
+            targets,
+            key=lambda enemy: math.hypot(
+                enemy.center_x - self.player_x,
+                enemy.center_y - self.player_y,
+            ),
+        )
+        player_position = (self.player_x, self.player_y)
+        target_position = (target.center_x, target.center_y)
+        self.player_x, self.player_y = self._nearest_walkable_position(
+            target_position[0],
+            target_position[1],
+            22,
+        )
+        target.center_x, target.center_y = player_position
+        target._path = ()
+        target._path_target = None
+        target.apply_stun(stun_duration)
+        self.chain_lightning_effects.append(
+            (
+                target_position[0],
+                target_position[1],
+                player_position[0],
+                player_position[1],
+                CHAIN_EFFECT_DURATION,
+            )
+        )
+        return True
+
+    def _soul_siphon(self, radius, damage):
+        targets = [
+            enemy
+            for enemy in self.enemies
+            if enemy.is_alive
+            and math.hypot(
+                enemy.center_x - self.player_x,
+                enemy.center_y - self.player_y,
+            ) <= radius
+        ]
+        if not targets:
+            self.show_status_message("No enemy is close enough to siphon.")
+            return False
+        target = min(
+            targets,
+            key=lambda enemy: math.hypot(
+                enemy.center_x - self.player_x,
+                enemy.center_y - self.player_y,
+            ),
+        )
+        health_before = target.health
+        self.damage_enemy(target, damage)
+        self.heal_player((health_before - target.health) * 0.6)
+        self.chain_lightning_effects.append(
+            (
+                target.center_x,
+                target.center_y,
+                self.player_x,
+                self.player_y,
+                CHAIN_EFFECT_DURATION,
+            )
+        )
+        return True
+
+    def _piercing_line(self, length, width, damage):
+        direction_x = math.cos(self.slash_angle)
+        direction_y = math.sin(self.slash_angle)
+        targets = []
+        for enemy in self.enemies:
+            if not enemy.is_alive:
+                continue
+            offset_x = enemy.center_x - self.player_x
+            offset_y = enemy.center_y - self.player_y
+            forward = offset_x * direction_x + offset_y * direction_y
+            side = abs(offset_x * -direction_y + offset_y * direction_x)
+            if -enemy.size <= forward <= length + enemy.size and side <= width + enemy.size:
+                targets.append((forward, enemy))
+        for _, enemy in sorted(targets, key=lambda target: target[0]):
+            self.damage_enemy(enemy, damage)
+            self.chain_lightning_effects.append(
+                (
+                    self.player_x,
+                    self.player_y,
+                    enemy.center_x,
+                    enemy.center_y,
+                    CHAIN_EFFECT_DURATION,
+                )
+            )
+        return bool(targets)
+
+    def _parry_burst(self, shield, radius):
+        self.shield += shield
+        for enemy in self.enemies:
+            if not enemy.is_alive:
+                continue
+            offset_x = enemy.center_x - self.player_x
+            offset_y = enemy.center_y - self.player_y
+            distance = math.hypot(offset_x, offset_y)
+            if distance > radius:
+                continue
+            self.damage_enemy(enemy, max(1, round(shield * 0.45)))
+            enemy.apply_stun(0.45)
+            if distance:
+                push = min(90, radius - distance + 36)
+                enemy.center_x, enemy.center_y = self.block_grid.move_circle(
+                    enemy.center_x,
+                    enemy.center_y,
+                    offset_x / distance * push,
+                    offset_y / distance * push,
+                    enemy.size,
+                )
+        self.explosion_effects.append(
+            ExplosionEffect(self.player_x, self.player_y, radius)
+        )
 
     def use_inventory_item(self, item_name):
         """Consume one utility item and apply its configured effect."""
@@ -877,6 +1090,14 @@ class GameView(arcade.View):
                     item["value"],
                 )
             )
+        elif effect == "phase_exchange":
+            if not self._phase_exchange(item["radius"], item["duration"]):
+                return False
+        elif effect == "parry_burst":
+            self._parry_burst(item["value"], item["radius"])
+        elif effect == "soul_siphon":
+            if not self._soul_siphon(item["radius"], item["value"]):
+                return False
 
         if amount <= 1:
             del self.inventory[item_name]
@@ -1289,6 +1510,14 @@ class GameView(arcade.View):
                 if enemy.is_alive and math.hypot(enemy.center_x - self.player_x, enemy.center_y - self.player_y) <= ability["radius"]:
                     self.damage_enemy(enemy, ability["value"])
                     enemy.apply_stun(ability["duration"])
+        elif effect == "phase_exchange":
+            if not self._phase_exchange(
+                ability["radius"],
+                ability["duration"],
+            ):
+                return False
+        elif effect == "parry_burst":
+            self._parry_burst(ability["value"], ability["radius"])
         else:
             raise ValueError(f"Unknown armor ability effect: {effect}")
 
@@ -1411,6 +1640,15 @@ class GameView(arcade.View):
                     ability["radius"],
                 )
             )
+        elif effect == "piercing_line":
+            self._piercing_line(
+                ability["radius"],
+                ability.get("width", 28),
+                ability["value"],
+            )
+        elif effect == "soul_siphon":
+            if not self._soul_siphon(ability["radius"], ability["value"]):
+                return False
         else:
             raise ValueError(f"Unknown weapon ability effect: {effect}")
 
@@ -1429,6 +1667,7 @@ class GameView(arcade.View):
         if self.health <= 0:
             self.window.show_view(GameOverView(self.level))
             return
+        self.elapsed_time += max(0, delta_time)
         self.update_item_effects(delta_time)
         regeneration = self._armor_effect_value("health_regeneration")
         if regeneration > 0:
@@ -1493,7 +1732,9 @@ class GameView(arcade.View):
         self.player_x = max(22, min(self.window.width - 22, self.player_x))
         self.player_y = max(58, min(self.window.height - 22, self.player_y))
 
+        _, damage_multiplier = self.enemy_stat_multipliers()
         for enemy in self.enemies:
+            enemy.apply_damage_multiplier(damage_multiplier)
             # Enemy.update returns damage only when an attack cooldown completes.
             incoming_damage = enemy.update(
                 self.player_x,
@@ -1532,7 +1773,7 @@ class GameView(arcade.View):
 
     def on_key_press(self, key, modifiers):
         if self.dev_console.is_open:
-            if key in (arcade.key.P, arcade.key.ESCAPE):
+            if key == arcade.key.ESCAPE:
                 self.dev_console.try_close()
             elif key == arcade.key.ENTER:
                 result = self.dev_console.submit()
@@ -1541,6 +1782,7 @@ class GameView(arcade.View):
                         item_name: (999, definition["rarity"])
                         for item_name, definition in (*WEAPONS.items(), *ITEMS.items(), *ARMOR.items())
                     }
+                    record_discoveries(self.inventory)
                 elif result.item is not None:
                     if result.item in WEAPONS:
                         rarity = WEAPONS[result.item]["rarity"]
@@ -1586,7 +1828,13 @@ class GameView(arcade.View):
         elif key == arcade.key.KEY_5:
             self.activate_armor_ability("boots")
         elif key == arcade.key.F:
-            self.chests.append(Chest(self.player_x, self.player_y))
+            self.chests.append(
+                Chest(
+                    self.player_x,
+                    self.player_y,
+                    rooms_cleared=self.rooms_cleared,
+                )
+            )
             self.show_status_message("Chest spawned!")
         elif key == arcade.key.E:
             # Prefer nearby floor loot; otherwise open the closest unopened chest.
@@ -1601,6 +1849,7 @@ class GameView(arcade.View):
                     previous_amount + nearest_item.amount,
                     rarity,
                 )
+                record_discovery(nearest_item.item)
                 self.show_status_message(
                     f"Picked up {nearest_item.amount} {nearest_item.item} "
                     f"({nearest_item.rarity})"

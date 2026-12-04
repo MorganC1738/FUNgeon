@@ -1,0 +1,13 @@
+# A burrow ambush supported by ranged spores.
+size 800 600
+min_floor 7
+player 400 85
+chest 400 280
+chest 130 300
+chest 670 300
+enemy sand_diver 260 480
+enemy sand_diver 540 480
+enemy spore_bomber 400 530
+enemy crystal_turtle 400 350
+block 6 5
+block 13 5

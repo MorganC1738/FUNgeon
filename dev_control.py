@@ -121,7 +121,7 @@ class DevConsole:
         left = center_x - panel_width / 2 + 20
         top = center_y + panel_height / 2 - 30
         arcade.draw_text(
-            "DEV CONSOLE  |  P close  |  Enter run  |  Esc close",
+            "DEV CONSOLE  |  Enter run  |  Esc close",
             left,
             top,
             (100, 220, 170),

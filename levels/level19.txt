@@ -1,0 +1,12 @@
+# Riftstalkers use the outer lanes to flank the player.
+size 800 600
+min_floor 3
+player 400 85
+chest 400 275
+chest 120 500
+enemy riftstalker 170 480
+enemy riftstalker 630 480
+enemy rune_sentry 400 520
+enemy crystal_turtle 400 350
+block 7 6
+block 12 6

@@ -5,6 +5,9 @@ import math
 import arcade
 
 
+MIN_ENEMY_DAMAGE = 5
+
+
 # Each entry supplies both combat behavior and the appearance of an enemy type.
 ENEMY_TYPES = {
     "slime": {
@@ -172,6 +175,145 @@ ENEMY_TYPES = {
         "phase_duration": 1.15,
         "phase_interval": 4.2,
     },
+    "ember_hound": {
+        "name": "Ember Hound",
+        "damage": 15,
+        "health": 70,
+        "color": (245, 105, 55),
+        "size": 20,
+        "speed": 82,
+        "points": 48,
+        "attack_range": 38,
+        "attack_cooldown": 1.0,
+        "abilities": ["melee", "leap", "dash"],
+        "dash_trigger_range": 205,
+        "dash_speed_multiplier": 3.6,
+        "dash_duration": 0.26,
+        "dash_cooldown": 2.0,
+        "dash_windup": 0.38,
+        "slam_radius": 54,
+    },
+    "rune_sentry": {
+        "name": "Rune Sentry",
+        "damage": 13,
+        "health": 78,
+        "color": (105, 180, 230),
+        "size": 20,
+        "speed": 42,
+        "points": 55,
+        "attack_range": 38,
+        "attack_cooldown": 1.3,
+        "abilities": ["melee", "ranged", "volley", "phase"],
+        "ranged_range": 310,
+        "projectile_speed": 260,
+        "ranged_projectile_count": 4,
+        "ranged_spread": 0.13,
+        "ranged_windup": 0.6,
+        "phase_duration": 0.8,
+        "phase_interval": 5.2,
+    },
+    "crystal_turtle": {
+        "name": "Crystal Turtle",
+        "damage": 24,
+        "health": 205,
+        "color": (95, 205, 190),
+        "size": 31,
+        "speed": 20,
+        "points": 115,
+        "attack_range": 48,
+        "attack_cooldown": 1.7,
+        "abilities": ["melee", "armor", "shockwave"],
+        "armor_multiplier": 0.58,
+        "shockwave_range": 112,
+        "shockwave_damage": 29,
+        "shockwave_windup": 0.7,
+    },
+    "mire_oracle": {
+        "name": "Mire Oracle",
+        "damage": 14,
+        "health": 95,
+        "color": (120, 170, 90),
+        "size": 21,
+        "speed": 44,
+        "points": 85,
+        "attack_range": 38,
+        "attack_cooldown": 1.35,
+        "abilities": ["melee", "ranged", "web", "heal_aura"],
+        "ranged_range": 265,
+        "projectile_speed": 190,
+        "heal_range": 185,
+        "heal_amount": 16,
+        "heal_cooldown": 3.8,
+        "web_slow_duration": 2.2,
+    },
+    "riftstalker": {
+        "name": "Riftstalker",
+        "damage": 25,
+        "health": 92,
+        "color": (170, 90, 225),
+        "size": 19,
+        "speed": 102,
+        "points": 95,
+        "attack_range": 38,
+        "attack_cooldown": 0.82,
+        "abilities": ["melee", "blink", "backstab", "phase"],
+        "blink_range": 285,
+        "blink_distance": 125,
+        "blink_cooldown": 2.4,
+        "phase_duration": 0.7,
+        "phase_interval": 5.0,
+    },
+    "sand_diver": {
+        "name": "Sand Diver",
+        "damage": 22,
+        "health": 105,
+        "color": (205, 155, 85),
+        "size": 21,
+        "speed": 58,
+        "points": 100,
+        "attack_range": 48,
+        "attack_cooldown": 1.25,
+        "abilities": ["melee", "burrow"],
+        "burrow_range": 260,
+        "burrow_radius": 78,
+        "burrow_duration": 1.15,
+        "burrow_cooldown": 4.2,
+    },
+    "spore_bomber": {
+        "name": "Spore Bomber",
+        "damage": 17,
+        "health": 115,
+        "color": (175, 205, 90),
+        "size": 23,
+        "speed": 37,
+        "points": 105,
+        "attack_range": 36,
+        "attack_cooldown": 2.4,
+        "abilities": ["melee", "ranged", "radial"],
+        "ranged_range": 235,
+        "projectile_speed": 175,
+        "ranged_projectile_count": 8,
+        "ranged_windup": 0.9,
+    },
+    "volt_monk": {
+        "name": "Volt Monk",
+        "damage": 19,
+        "health": 125,
+        "color": (245, 215, 90),
+        "size": 20,
+        "speed": 72,
+        "points": 125,
+        "attack_range": 42,
+        "attack_cooldown": 1.05,
+        "abilities": ["melee", "blink", "backstab", "ranged"],
+        "blink_range": 230,
+        "blink_distance": 86,
+        "blink_cooldown": 2.6,
+        "ranged_range": 180,
+        "projectile_speed": 300,
+        "ranged_projectile_count": 1,
+        "ranged_windup": 0.3,
+    },
     "boss": {
         "name": "The Dreadlord",
         "damage": 30,
@@ -217,6 +359,53 @@ ENEMY_TYPES = {
         "abilities": ["melee", "shockwave"],
         "shockwave_range": 122,
         "shockwave_damage": 36,
+    },
+    "cinder_queen": {
+        "name": "Cinder Queen",
+        "damage": 33,
+        "health": 1750,
+        "color": (245, 105, 65),
+        "size": 38,
+        "speed": 52,
+        "points": 1100,
+        "attack_range": 58,
+        "attack_cooldown": 1.0,
+        "abilities": ["melee", "dash"],
+        "dash_trigger_range": 300,
+        "dash_speed_multiplier": 3.6,
+        "dash_duration": 0.3,
+        "dash_cooldown": 1.8,
+    },
+    "clockwork_leviathan": {
+        "name": "Clockwork Leviathan",
+        "damage": 36,
+        "health": 2050,
+        "color": (100, 185, 190),
+        "size": 42,
+        "speed": 31,
+        "points": 1400,
+        "attack_range": 62,
+        "attack_cooldown": 1.25,
+        "abilities": ["melee", "shockwave"],
+        "shockwave_range": 110,
+        "shockwave_damage": 42,
+        "shockwave_windup": 0.65,
+    },
+    "thorn_matriarch": {
+        "name": "Thorn Matriarch",
+        "damage": 31,
+        "health": 1850,
+        "color": (120, 185, 105),
+        "size": 39,
+        "speed": 46,
+        "points": 1350,
+        "attack_range": 58,
+        "attack_cooldown": 1.1,
+        "abilities": ["melee", "dash"],
+        "dash_trigger_range": 270,
+        "dash_speed_multiplier": 3.0,
+        "dash_duration": 0.32,
+        "dash_cooldown": 2.0,
     },
 }
 
@@ -357,6 +546,138 @@ BOSS_ATTACKS = {
             },
         ),
     },
+    "cinder_queen": {
+        "phase_one": (
+            {
+                "name": "Cinder Halo",
+                "pattern": "radial",
+                "windup": 0.95,
+                "cooldown": 2.5,
+                "count": 10,
+                "speed": 235,
+                "damage": 14,
+            },
+            {
+                "name": "Ashen Sweep",
+                "pattern": "fan",
+                "windup": 0.8,
+                "cooldown": 2.25,
+                "count": 7,
+                "spread": 0.2,
+                "speed": 260,
+                "damage": 16,
+            },
+        ),
+        "phase_two": (
+            {
+                "name": "Inferno Ring",
+                "pattern": "radial",
+                "windup": 0.7,
+                "cooldown": 1.8,
+                "count": 14,
+                "speed": 280,
+                "damage": 18,
+            },
+            {
+                "name": "Queen's Barrage",
+                "pattern": "fan",
+                "windup": 0.6,
+                "cooldown": 1.55,
+                "count": 9,
+                "spread": 0.17,
+                "speed": 310,
+                "damage": 19,
+            },
+        ),
+    },
+    "clockwork_leviathan": {
+        "phase_one": (
+            {
+                "name": "Gyre Engine",
+                "pattern": "spiral",
+                "windup": 1.0,
+                "cooldown": 2.6,
+                "count": 9,
+                "speed": 215,
+                "damage": 16,
+                "turn_rate": 1.25,
+            },
+            {
+                "name": "Pendulum Cross",
+                "pattern": "cross",
+                "windup": 0.9,
+                "cooldown": 2.4,
+                "count": 4,
+                "speed": 250,
+                "damage": 18,
+            },
+        ),
+        "phase_two": (
+            {
+                "name": "Broken Gyre",
+                "pattern": "spiral",
+                "windup": 0.7,
+                "cooldown": 1.7,
+                "count": 13,
+                "speed": 275,
+                "damage": 20,
+                "turn_rate": 1.7,
+            },
+            {
+                "name": "Escapement Cross",
+                "pattern": "cross",
+                "windup": 0.65,
+                "cooldown": 1.6,
+                "count": 4,
+                "speed": 310,
+                "damage": 22,
+            },
+        ),
+    },
+    "thorn_matriarch": {
+        "phase_one": (
+            {
+                "name": "Briar Lattice",
+                "pattern": "lattice",
+                "windup": 0.95,
+                "cooldown": 2.5,
+                "count": 8,
+                "speed": 225,
+                "damage": 15,
+            },
+            {
+                "name": "Rooted Fan",
+                "pattern": "fan",
+                "windup": 0.8,
+                "cooldown": 2.3,
+                "count": 7,
+                "spread": 0.2,
+                "speed": 240,
+                "damage": 17,
+            },
+        ),
+        "phase_two": (
+            {
+                "name": "Thorn Maze",
+                "pattern": "lattice",
+                "windup": 0.68,
+                "cooldown": 1.7,
+                "count": 12,
+                "speed": 280,
+                "damage": 20,
+            },
+            {
+                "name": "Overgrowth",
+                "pattern": "fan",
+                "windup": 0.6,
+                "cooldown": 1.6,
+                "count": 9,
+                "spread": 0.18,
+                "speed": 300,
+                "damage": 22,
+            },
+        ),
+    },
 }
 
 RANGED_PROJECTILE_RADIUS = 7
@@ -365,15 +686,31 @@ RANGED_PROJECTILE_RADIUS = 7
 class Enemy:
     """Enemy that chases the player and can use configured combat abilities."""
 
-    def __init__(self, enemy_type, x, y):
+    def __init__(
+        self,
+        enemy_type,
+        x,
+        y,
+        health_multiplier=1.0,
+        damage_multiplier=1.0,
+    ):
         if enemy_type not in ENEMY_TYPES:
             raise ValueError(f"Unknown enemy type: {enemy_type}")
+        if health_multiplier <= 0 or damage_multiplier <= 0:
+            raise ValueError("Enemy stat multipliers must be positive.")
 
         details = ENEMY_TYPES[enemy_type]
         self.enemy_type = enemy_type
         self.name = details["name"]
-        self.damage = details["damage"]
-        self.max_health = details["health"]
+        self.base_damage = details["damage"]
+        self.base_shockwave_damage = details.get("shockwave_damage", 0)
+        self.damage_multiplier = damage_multiplier
+        self.boss_damage_multiplier = 1.0
+        self.damage = max(
+            MIN_ENEMY_DAMAGE,
+            round(self.base_damage * damage_multiplier),
+        )
+        self.max_health = max(1, round(details["health"] * health_multiplier))
         self.health = self.max_health
         self.color = details["color"]
         self.size = details["size"]
@@ -396,6 +733,13 @@ class Enemy:
         self.dash_windup = details.get("dash_windup", 0)
         self.dash_windup_remaining = 0
         self.slam_radius = details.get("slam_radius", 0)
+        self.burrow_range = details.get("burrow_range", 0)
+        self.burrow_radius = details.get("burrow_radius", 0)
+        self.burrow_duration = details.get("burrow_duration", 0)
+        self.burrow_cooldown = details.get("burrow_cooldown", 0)
+        self.burrow_cooldown_remaining = 0
+        self.burrow_timer = 0
+        self.is_burrowed = False
         self.attack_timer = (
             self.ranged_windup if "ranged" in self.abilities else 0
         )
@@ -419,7 +763,14 @@ class Enemy:
         self.backstab_ready = False
         self.armor_multiplier = details.get("armor_multiplier", 1)
         self.shockwave_range = details.get("shockwave_range", 0)
-        self.shockwave_damage = details.get("shockwave_damage", 0)
+        self.shockwave_damage = (
+            max(
+                MIN_ENEMY_DAMAGE,
+                round(self.base_shockwave_damage * damage_multiplier),
+            )
+            if self.base_shockwave_damage
+            else 0
+        )
         self.shockwave_windup = details.get("shockwave_windup", 0.4)
         self.shockwave_windup_remaining = 0
         self.phase_duration = details.get("phase_duration", 1.2)
@@ -452,6 +803,29 @@ class Enemy:
             and self.health / self.max_health <= self.rage_health_ratio
         ):
             self.raging = True
+
+    def apply_damage_multiplier(self, damage_multiplier):
+        """Update future attacks without changing an enemy's remaining health."""
+        if damage_multiplier <= 0:
+            raise ValueError("Enemy damage multiplier must be positive.")
+        self.damage_multiplier = damage_multiplier
+        self.damage = max(
+            MIN_ENEMY_DAMAGE,
+            round(
+                self.base_damage
+                * damage_multiplier
+                * self.boss_damage_multiplier
+            ),
+        )
+        if self.base_shockwave_damage:
+            self.shockwave_damage = max(
+                MIN_ENEMY_DAMAGE,
+                round(
+                    self.base_shockwave_damage
+                    * damage_multiplier
+                    * self.boss_damage_multiplier
+                ),
+            )
 
     def apply_stun(self, duration):
         """Stop this enemy and clear shots already in flight for the stun duration."""
@@ -493,6 +867,10 @@ class Enemy:
             self.blink_cooldown_remaining - delta_time,
         )
         self.heal_timer = max(0, self.heal_timer - delta_time)
+        self.burrow_cooldown_remaining = max(
+            0,
+            self.burrow_cooldown_remaining - delta_time,
+        )
         self.phase_timer -= delta_time
         if "phase" in self.abilities and self.phase_timer <= 0:
             self.phase_active = not self.phase_active
@@ -518,6 +896,37 @@ class Enemy:
             self.heal_timer = self.heal_cooldown
 
         if self.stunned_timer > 0:
+            return incoming_damage
+
+        if self.is_burrowed:
+            self.burrow_timer = max(0, self.burrow_timer - delta_time)
+            self.attack_warning = ("ERUPT", self.burrow_timer, self.damage)
+            if self.burrow_timer == 0:
+                self.is_burrowed = False
+                if math.hypot(
+                    player_x - self.center_x,
+                    player_y - self.center_y,
+                ) <= self.burrow_radius:
+                    incoming_damage += self.damage
+                self.attack_timer = self.attack_cooldown
+            else:
+                self._move_toward_player(
+                    player_x,
+                    player_y,
+                    delta_time,
+                    block_grid,
+                )
+            return incoming_damage
+
+        if (
+            "burrow" in self.abilities
+            and self.burrow_cooldown_remaining == 0
+            and distance <= self.burrow_range
+        ):
+            self.is_burrowed = True
+            self.burrow_timer = self.burrow_duration
+            self.burrow_cooldown_remaining = self.burrow_cooldown
+            self.attack_warning = ("BURROW", self.burrow_duration, self.damage)
             return incoming_damage
 
         if (
@@ -655,7 +1064,9 @@ class Enemy:
                 self.attack_timer = self.attack_cooldown
             elif self.attack_timer <= self.ranged_windup:
                 attack_name = (
-                    "WEB SHOT"
+                    "SPORE BURST"
+                    if "radial" in self.abilities
+                    else "WEB SHOT"
                     if "web" in self.abilities
                     else "VOLLEY"
                     if "volley" in self.abilities
@@ -813,10 +1224,19 @@ class Enemy:
         offset_y = player_y - self.center_y
         distance = math.hypot(offset_x, offset_y)
         if distance:
-            aim_angle = math.atan2(offset_y, offset_x)
-            midpoint = (self.ranged_projectile_count - 1) / 2
-            for index in range(self.ranged_projectile_count):
-                angle = aim_angle + (index - midpoint) * self.ranged_spread
+            if "radial" in self.abilities:
+                angles = tuple(
+                    math.tau * index / self.ranged_projectile_count
+                    for index in range(self.ranged_projectile_count)
+                )
+            else:
+                aim_angle = math.atan2(offset_y, offset_x)
+                midpoint = (self.ranged_projectile_count - 1) / 2
+                angles = tuple(
+                    aim_angle + (index - midpoint) * self.ranged_spread
+                    for index in range(self.ranged_projectile_count)
+                )
+            for angle in angles:
                 self.projectiles.append(
                     EnemyProjectile(
                         self.center_x,
@@ -827,6 +1247,7 @@ class Enemy:
                         self.damage,
                         self.color,
                         slow_duration=self.web_slow_duration,
+                        radius=8 if "radial" in self.abilities else RANGED_PROJECTILE_RADIUS,
                     )
                 )
 
@@ -836,6 +1257,32 @@ class Enemy:
 
         for projectile in self.projectiles:
             projectile.draw()
+
+        if self.is_burrowed:
+            arcade.draw_circle_filled(
+                self.center_x,
+                self.center_y,
+                self.burrow_radius,
+                (220, 175, 85, 24),
+            )
+            arcade.draw_circle_outline(
+                self.center_x,
+                self.center_y,
+                self.burrow_radius,
+                (255, 205, 105),
+                border_width=3,
+            )
+            arcade.draw_text(
+                f"ERUPT  {self.burrow_timer:.1f}s",
+                self.center_x,
+                self.center_y,
+                (255, 225, 160),
+                font_size=11,
+                bold=True,
+                anchor_x="center",
+                anchor_y="center",
+            )
+            return
 
         if self.attack_warning and self.attack_warning[0] == "SHOCKWAVE":
             arcade.draw_circle_filled(
@@ -962,8 +1409,21 @@ class Enemy:
 class Boss(Enemy):
     """Boss with a readable scripted attack cycle and an enraged second phase."""
 
-    def __init__(self, boss_type, x, y):
-        super().__init__(boss_type, x, y)
+    def __init__(
+        self,
+        boss_type,
+        x,
+        y,
+        health_multiplier=1.0,
+        damage_multiplier=1.0,
+    ):
+        super().__init__(
+            boss_type,
+            x,
+            y,
+            health_multiplier=health_multiplier,
+            damage_multiplier=damage_multiplier,
+        )
         self.boss_type = boss_type
         self.attack_scripts = BOSS_ATTACKS[boss_type]
         self.attack_range_limit = 520
@@ -998,6 +1458,7 @@ class Boss(Enemy):
         if not self.second_phase and self.health / self.max_health <= 0.5:
             self.second_phase = True
             self.speed = round(self.speed * 1.18)
+            self.boss_damage_multiplier = 1.12
             self.damage = round(self.damage * 1.12)
             self.current_attack = None
             self.current_attack_timer = 0
@@ -1049,6 +1510,21 @@ class Boss(Enemy):
             )
             self.pattern_rotation += math.pi / 8
             return angles
+        if pattern == "lattice":
+            base_angle = self.pattern_rotation + self.targeted_attack_angle
+            angles = tuple(
+                base_angle + (math.pi / 2 if index % 2 else 0)
+                for index in range(count)
+            )
+            self.pattern_rotation += math.pi / 18
+            return angles
+        if pattern == "spiral":
+            angles = tuple(
+                self.pattern_rotation + math.tau * index / count
+                for index in range(count)
+            )
+            self.pattern_rotation += math.pi / 7
+            return angles
 
         midpoint = (count - 1) / 2
         spread = attack.get("spread", 0)
@@ -1059,19 +1535,47 @@ class Boss(Enemy):
 
     def _fire_boss_pattern(self, attack):
         """Spawn the active data-configured pattern after its visible windup."""
-        for angle in self._attack_angles(attack):
+        for index, angle in enumerate(self._attack_angles(attack)):
+            start_x, start_y = self.center_x, self.center_y
+            if attack["pattern"] == "lattice":
+                offset_x, offset_y = self._lattice_offset(index, angle, attack)
+                start_x += offset_x
+                start_y += offset_y
             self.projectiles.append(
                 EnemyProjectile(
-                    self.center_x,
-                    self.center_y,
+                    start_x,
+                    start_y,
                     math.cos(angle),
                     math.sin(angle),
                     attack["speed"] * (1.12 if self.second_phase else 1),
-                    round(attack["damage"] * (1.15 if self.second_phase else 1)),
+                    max(
+                        MIN_ENEMY_DAMAGE,
+                        round(
+                            attack["damage"]
+                            * self.damage_multiplier
+                            * (1.15 if self.second_phase else 1)
+                        ),
+                    ),
                     self.color,
                     radius=9,
+                    turn_rate=(
+                        attack.get("turn_rate", 0)
+                        * (1 if index % 2 == 0 else -1)
+                        if attack["pattern"] == "spiral"
+                        else 0
+                    ),
                 )
             )
+
+    def _lattice_offset(self, index, angle, attack):
+        lane_count = (attack["count"] + 1) // 2
+        lane = index // 2
+        offset = (lane - (lane_count - 1) / 2) * 28
+        normal_angle = angle + math.pi / 2
+        return (
+            math.cos(normal_angle) * offset,
+            math.sin(normal_angle) * offset,
+        )
 
     def draw(self):
         if not self.is_alive:
@@ -1094,19 +1598,61 @@ class Boss(Enemy):
             "fan": (255, 165, 75),
             "aimed": (255, 225, 95),
             "cross": (110, 220, 255),
+            "spiral": (210, 115, 255),
+            "lattice": (125, 235, 135),
         }.get(self.current_attack["pattern"], (255, 120, 100))
         angles = self._attack_angles_for_telegraph(self.current_attack)
-        for angle in angles:
-            end_x = self.center_x + math.cos(angle) * 210
-            end_y = self.center_y + math.sin(angle) * 210
-            arcade.draw_line(
-                self.center_x,
-                self.center_y,
-                end_x,
-                end_y,
-                (*attack_color, 165),
-                5 if self.current_attack["pattern"] == "aimed" else 3,
-            )
+        for index, angle in enumerate(angles):
+            start_x, start_y = self.center_x, self.center_y
+            if self.current_attack["pattern"] == "lattice":
+                offset_x, offset_y = self._lattice_offset(
+                    index,
+                    angle,
+                    self.current_attack,
+                )
+                start_x += offset_x
+                start_y += offset_y
+            end_x, end_y = start_x, start_y
+            if self.current_attack["pattern"] == "spiral":
+                turn_rate = self.current_attack.get("turn_rate", 0)
+                turn_rate *= 1 if index % 2 == 0 else -1
+                steps = 14
+                step_time = 0.1
+                for step in range(1, steps + 1):
+                    elapsed = step * step_time
+                    path_angle = angle + turn_rate * elapsed
+                    next_x = (
+                        end_x
+                        + math.cos(path_angle)
+                        * self.current_attack["speed"]
+                        * step_time
+                    )
+                    next_y = (
+                        end_y
+                        + math.sin(path_angle)
+                        * self.current_attack["speed"]
+                        * step_time
+                    )
+                    arcade.draw_line(
+                        end_x,
+                        end_y,
+                        next_x,
+                        next_y,
+                        (*attack_color, 165),
+                        3,
+                    )
+                    end_x, end_y = next_x, next_y
+            else:
+                end_x = start_x + math.cos(angle) * 210
+                end_y = start_y + math.sin(angle) * 210
+                arcade.draw_line(
+                    start_x,
+                    start_y,
+                    end_x,
+                    end_y,
+                    (*attack_color, 165),
+                    5 if self.current_attack["pattern"] == "aimed" else 3,
+                )
             arcade.draw_circle_filled(
                 end_x,
                 end_y,
@@ -1166,14 +1712,28 @@ class Boss(Enemy):
             )
 
     def _attack_angles_for_telegraph(self, attack):
-        if attack["pattern"] == "radial":
+        if attack["pattern"] in ("radial", "spiral"):
             count = attack["count"]
-            return tuple(math.tau * index / count for index in range(count))
+            offset = (
+                self.pattern_rotation
+                if attack["pattern"] == "spiral"
+                else 0
+            )
+            return tuple(
+                offset + math.tau * index / count
+                for index in range(count)
+            )
         if attack["pattern"] == "cross":
             count = attack["count"]
             return tuple(
                 self.pattern_rotation + math.pi * index / 2
                 for index in range(count)
+            )
+        if attack["pattern"] == "lattice":
+            base_angle = self.pattern_rotation + self.targeted_attack_angle
+            return tuple(
+                base_angle + (math.pi / 2 if index % 2 else 0)
+                for index in range(attack["count"])
             )
         count = attack["count"]
         midpoint = (count - 1) / 2
@@ -1223,7 +1783,7 @@ class Boss(Enemy):
 
 
 class EnemyProjectile:
-    """A straight-moving enemy shot that damages the player on contact."""
+    """A moving enemy shot that can steer and damage the player on contact."""
 
     def __init__(
         self,
@@ -1236,6 +1796,7 @@ class EnemyProjectile:
         color,
         slow_duration=0,
         radius=RANGED_PROJECTILE_RADIUS,
+        turn_rate=0,
     ):
         self.center_x = x
         self.center_y = y
@@ -1246,10 +1807,16 @@ class EnemyProjectile:
         self.color = color
         self.radius = radius
         self.slow_duration = slow_duration
+        self.turn_rate = turn_rate
         self.lifetime = 2.5
 
     def update(self, player_x, player_y, delta_time, block_grid=None):
         """Advance the shot; return true and remove it when it hits the player."""
+        if self.turn_rate:
+            angle = math.atan2(self.direction_y, self.direction_x)
+            angle += self.turn_rate * delta_time
+            self.direction_x = math.cos(angle)
+            self.direction_y = math.sin(angle)
         previous_x = self.center_x
         previous_y = self.center_y
         next_x = previous_x + self.direction_x * self.speed * delta_time
@@ -1330,8 +1897,26 @@ class EnemyProjectile:
                 )
 
 
-def create_enemy(enemy_type, x, y):
+def create_enemy(
+    enemy_type,
+    x,
+    y,
+    health_multiplier=1.0,
+    damage_multiplier=1.0,
+):
     """Create the specialized class for bosses and the standard class otherwise."""
     if enemy_type in BOSS_ATTACKS:
-        return Boss(enemy_type, x, y)
-    return Enemy(enemy_type, x, y)
+        return Boss(
+            enemy_type,
+            x,
+            y,
+            health_multiplier=health_multiplier,
+            damage_multiplier=damage_multiplier,
+        )
+    return Enemy(
+        enemy_type,
+        x,
+        y,
+        health_multiplier=health_multiplier,
+        damage_multiplier=damage_multiplier,
+    )

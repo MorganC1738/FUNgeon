@@ -1,5 +1,6 @@
 # Regular level: Assassins blink toward distant players.
 size 800 600
+min_floor 3
 player 400 80
 chest 400 220
 chest 140 180

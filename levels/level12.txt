@@ -1,5 +1,6 @@
 # Regular level: Shamans heal nearby allies through stone cover.
 size 800 600
+min_floor 2
 player 400 90
 chest 400 280
 chest 120 300

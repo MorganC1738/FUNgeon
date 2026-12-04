@@ -1,0 +1,11 @@
+# The Sentry's high ground is screened by offset pillars.
+size 800 600
+min_floor 2
+player 400 85
+chest 400 250
+chest 670 300
+enemy rune_sentry 400 500
+enemy rune_sentry 180 400
+enemy ember_hound 610 430
+block 6 6
+block 13 6

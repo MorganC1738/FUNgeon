@@ -1,0 +1,13 @@
+# Volt Monks flank while the Sand Diver burrows from the center.
+size 800 600
+min_floor 5
+player 400 85
+chest 400 280
+chest 100 500
+chest 700 500
+enemy volt_monk 190 430
+enemy volt_monk 610 430
+enemy sand_diver 400 520
+enemy rune_sentry 400 340
+block 7 6
+block 12 6

@@ -1,11 +1,11 @@
-# [Your name] — Game Programming Portfolio, Fall 2026
+# [Morgan Carr] — Game Programming Portfolio, Fall 2026
 
 ## Gallery
 
 | Project | Week | One line | Link |
 | --- | --- | --- | --- |
-| Text Adventure | 2–3 | [what it is] | [repo or file] |
-| Hello Arcade (paddle + ball) | 6 | [what it is] | [repo] |
+| Text Adventure | 2–3 | [Escape from a tomb] | [repo or file] |
+| Hello Arcade (paddle + ball) | 6 | [a simple single player ball and paddle game] | [repo] |
 | Midterm: [title] | 8 | [what it is] | [repo] |
 | Mini Shooter | 10–11 | [what it is] | [repo] |
 | Final: [title] | 12–13 | [one-sentence pitch] | [this repo] |
@@ -15,12 +15,13 @@
 ## Reflection (500–800 words)
 
 ### Then and now (100–150 words)
-[Where you started in August, with evidence: your Day 1 card, your first program.
-What you can do now, with a line of your final game.]
+[I started with a basic understanding of python having worked with it for roughly a year and a half. I was able to cruise through the first month or 2 of class with my prior knowledge but once we started working in arcade it was a new experience.
+I learned how to work in arcade thanks to this class and made it much easier to make games with visual representations. It also helped give a better insight into how things like draw and update functions work.]
 
 ### A concept I own (150–200 words)
-[One idea you can explain without Copilot. Paste 5–15 lines of your own code
-in a python code block, then explain them.]
+[I made a dungeon crawler game with different items and weapons to attempt to make runs unique from each other and offer different ways to play runs.
+A unique easy spin on this game is the easy ability to make levels for anybody who wants to play it.
+levels that stem from a text file with easy modification make it simple to mod the game.]
 
 ### Best and worst Copilot moment (150–250 words)
 [Two Vibe Log entries. Quote each prompt. What happened, what you changed,

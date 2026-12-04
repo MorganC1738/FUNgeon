@@ -128,6 +128,8 @@ class DevCommandTests(unittest.TestCase):
         view.on_key_press(arcade.key.P, 0)
         self.assertTrue(view.dev_console.is_open)
         view.on_key_press(arcade.key.P, 0)
+        self.assertTrue(view.dev_console.is_open)
+        view.on_key_press(arcade.key.ESCAPE, 0)
         self.assertFalse(view.dev_console.is_open)
 
     def test_give_all_command_grants_999_of_every_item(self):

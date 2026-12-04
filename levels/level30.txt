@@ -1,0 +1,12 @@
+# Thorn Matriarch arena with open lanes between thorn barriers.
+size 800 600
+min_floor 6
+player 400 85
+chest 400 250
+enemy thorn_matriarch 400 475
+block 5 5
+block 6 5
+block 13 5
+block 14 5
+block 8 7
+block 11 7

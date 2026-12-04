@@ -1,5 +1,5 @@
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 import arcade
 
@@ -24,7 +24,16 @@ class MenuHelpTests(unittest.TestCase):
 
         self.view.showing_controls = True
         self.view.on_key_press(arcade.key.BACKSPACE, 0)
+        self.assertTrue(self.view.showing_controls)
+        self.view.on_key_press(arcade.key.H, 0)
         self.assertFalse(self.view.showing_controls)
+
+    def test_escape_quits_from_the_main_menu(self):
+        self.view.window = Mock()
+
+        self.view.on_key_press(arcade.key.ESCAPE, 0)
+
+        self.view.window.close.assert_called_once_with()
 
     def test_help_page_draws_every_control_and_progression_tip(self):
         with (
@@ -47,6 +56,10 @@ class MenuHelpTests(unittest.TestCase):
             if line:
                 with self.subTest(line=line):
                     self.assertIn(line, rendered_text)
+        self.assertNotIn("H", rendered_text)
+        self.assertNotIn("Esc", rendered_text)
+        self.assertNotIn("Enter / Space", rendered_text)
+        self.assertIn("BACK", rendered_text)
 
 
 if __name__ == "__main__":

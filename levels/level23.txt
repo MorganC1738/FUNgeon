@@ -1,0 +1,12 @@
+# Cinder Queen boss arena, available from floor three onward.
+size 800 600
+min_floor 3
+player 400 85
+chest 400 250
+enemy cinder_queen 400 475
+block 6 4
+block 6 5
+block 13 4
+block 13 5
+block 9 8
+block 10 8

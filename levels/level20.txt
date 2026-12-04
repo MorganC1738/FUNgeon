@@ -1,0 +1,14 @@
+# Mixed ranged and fast enemies defend a split chest room.
+size 800 600
+min_floor 4
+player 400 85
+chest 140 300
+chest 660 300
+chest 400 520
+enemy mire_oracle 230 500
+enemy mire_oracle 570 500
+enemy ember_hound 180 380
+enemy ember_hound 620 380
+enemy riftstalker 400 470
+block 9 5
+block 10 5

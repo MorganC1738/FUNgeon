@@ -7,6 +7,8 @@ import arcade
 
 from fungeon_UI import FungeonUI
 from fungeon_main import GameView
+from fungeon_enemies import create_enemy
+from fungeon_obstacles import BlockGrid
 from fungeon_loot import (
     ARMOR,
     ARMOR_BY_RARITY,
@@ -151,7 +153,16 @@ class InventoryLayoutTests(unittest.TestCase):
         self.assertEqual(view.weapon_ability_cooldowns, {})
 
     def test_each_weapon_ability_effect_activates(self):
-        for weapon_name in ("glacier fang", "sunflare bow", "rift cleaver", "worldsplitter"):
+        for weapon_name in (
+            "glacier fang",
+            "sunflare bow",
+            "rift cleaver",
+            "worldsplitter",
+            "sunken pike",
+            "undertaker's bell",
+            "needle star",
+            "last light",
+        ):
             with self.subTest(weapon=weapon_name):
                 view = GameView.__new__(GameView)
                 view.ui = FungeonUI()
@@ -170,6 +181,8 @@ class InventoryLayoutTests(unittest.TestCase):
                 with (
                     patch.object(view, "_stun_enemies_in_radius"),
                     patch.object(view, "_damage_enemies_in_radius"),
+                    patch.object(view, "_piercing_line"),
+                    patch.object(view, "_soul_siphon"),
                 ):
                     self.assertTrue(view.activate_weapon_ability())
 
@@ -332,6 +345,118 @@ class InventoryInteractionTests(unittest.TestCase):
         self.assertEqual(ARMOR["chrono boots"]["ability"]["effect"], "flicker")
         abilities = [armor["ability"]["effect"] for armor in ARMOR.values() if "ability" in armor]
         self.assertGreaterEqual(len(set(abilities)), 8)
+
+    def test_phase_exchange_swaps_positions_and_stuns_the_target(self):
+        view = GameView.__new__(GameView)
+        view.player_x, view.player_y = 100, 100
+        view.window = SimpleNamespace(width=800, height=600)
+        view.block_grid = BlockGrid(800, 600)
+        view.chain_lightning_effects = []
+        target = create_enemy("slime", 180, 100)
+        view.enemies = [target]
+
+        self.assertTrue(view._phase_exchange(200, 1.5))
+
+        self.assertEqual((view.player_x, view.player_y), (180, 100))
+        self.assertEqual((target.center_x, target.center_y), (100, 100))
+        self.assertEqual(target.stunned_timer, 1.5)
+        self.assertEqual(
+            view.chain_lightning_effects[0][:4],
+            (180, 100, 100, 100),
+        )
+
+    def test_piercing_line_hits_every_enemy_in_its_path(self):
+        view = GameView.__new__(GameView)
+        view.player_x, view.player_y = 100, 100
+        view.slash_angle = 0
+        view.chain_lightning_effects = []
+        first = SimpleNamespace(
+            is_alive=True, center_x=180, center_y=108, size=12
+        )
+        second = SimpleNamespace(
+            is_alive=True, center_x=250, center_y=92, size=12
+        )
+        outside = SimpleNamespace(
+            is_alive=True, center_x=200, center_y=180, size=12
+        )
+        view.enemies = [first, second, outside]
+        with patch.object(view, "damage_enemy") as damage_enemy:
+            self.assertTrue(view._piercing_line(200, 20, 50))
+
+        self.assertEqual(damage_enemy.call_count, 2)
+        damage_enemy.assert_any_call(first, 50)
+        damage_enemy.assert_any_call(second, 50)
+
+    def test_soul_siphon_damages_its_target_and_restores_health(self):
+        view = GameView.__new__(GameView)
+        view.player_x, view.player_y = 100, 100
+        view.health, view.max_health = 20, 100
+        view.armor_slots = {}
+        view.score = 0
+        view.chain_lightning_effects = []
+        target = create_enemy("slime", 130, 100)
+        view.enemies = [target]
+
+        self.assertTrue(view._soul_siphon(100, 50))
+
+        self.assertEqual(target.health, max(0, target.max_health - 50))
+        self.assertEqual(view.health, 38)
+
+    def test_parry_burst_shields_stuns_and_pushes_nearby_enemies(self):
+        view = GameView.__new__(GameView)
+        view.player_x, view.player_y = 100, 100
+        view.armor_slots = {}
+        view.score = 0
+        view.shield = 0
+        view.block_grid = BlockGrid(800, 600)
+        view.explosion_effects = []
+        target = create_enemy("slime", 130, 100)
+        view.enemies = [target]
+
+        view._parry_burst(50, 140)
+
+        self.assertEqual(view.shield, 50)
+        self.assertGreater(target.stunned_timer, 0)
+        self.assertGreater(target.center_x, 130)
+        self.assertEqual(len(view.explosion_effects), 1)
+
+    def test_new_armor_abilities_dispatch_and_start_cooldowns(self):
+        for armor_name, armor_type, effect_name in (
+            ("duelist's clasp", "belt", "_phase_exchange"),
+            ("mirrorplate vest", "belt", "_parry_burst"),
+            ("starwarden mantle", "mask", "_phase_exchange"),
+            ("heart of the kiln", "belt", "_parry_burst"),
+            ("wayfarer's hourglass", "boots", "_phase_exchange"),
+        ):
+            with self.subTest(armor=armor_name):
+                view = GameView.__new__(GameView)
+                view.armor_slots = {armor_type: armor_name}
+                view.armor_ability_cooldowns = {}
+                with patch.object(view, effect_name) as effect:
+                    self.assertTrue(view.activate_armor_ability(armor_type))
+                effect.assert_called_once()
+                self.assertEqual(
+                    view.armor_ability_cooldowns[armor_name],
+                    ARMOR[armor_name]["ability"]["cooldown"],
+                )
+
+    def test_new_consumables_apply_effects_and_are_consumed(self):
+        for item_name, effect_name in (
+            ("tether spool", "_phase_exchange"),
+            ("cinder seal", "_parry_burst"),
+            ("soul lantern", "_soul_siphon"),
+            ("folded map", "_phase_exchange"),
+        ):
+            with self.subTest(item=item_name):
+                view = GameView.__new__(GameView)
+                view.inventory = {item_name: (1, ITEMS[item_name]["rarity"])}
+                view.slot_items = {}
+                with (
+                    patch.object(view, effect_name),
+                    patch.object(view, "show_status_message"),
+                ):
+                    self.assertTrue(view.use_inventory_item(item_name))
+                self.assertNotIn(item_name, view.inventory)
 
     def test_mouse_wheel_scrolls_only_when_inventory_is_open(self):
         self.view.inventory.update(

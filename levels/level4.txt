@@ -1,5 +1,6 @@
 # Difficulty: Easy - several fast, low-health enemies.
 size 800 600
+min_floor 2
 
 player 400 80
 

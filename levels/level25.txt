@@ -1,0 +1,11 @@
+# A light flying-enemy encounter before the first boss.
+size 800 600
+min_floor 1
+player 400 85
+chest 400 260
+chest 150 500
+enemy bat 280 450
+enemy bat 520 450
+enemy slime 400 520
+block 7 5
+block 12 5

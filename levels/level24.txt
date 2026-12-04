@@ -1,0 +1,10 @@
+# A beginner room with space to practice against a few slimes.
+size 800 600
+min_floor 1
+player 400 85
+chest 400 280
+chest 150 420
+enemy slime 270 460
+enemy slime 530 460
+block 8 6
+block 11 6

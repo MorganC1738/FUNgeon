@@ -1,5 +1,6 @@
 # Boss arena: survive the Storm Tyrant's fast dash and aimed fan volleys.
 size 800 600
+min_floor 2
 
 player 400 85
 

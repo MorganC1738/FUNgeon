@@ -1,0 +1,15 @@
+# A late-floor gauntlet combines all new enemy roles.
+size 800 600
+min_floor 5
+player 400 85
+chest 400 260
+chest 120 500
+chest 680 500
+enemy crystal_turtle 400 450
+enemy riftstalker 200 500
+enemy riftstalker 600 500
+enemy mire_oracle 240 330
+enemy mire_oracle 560 330
+enemy ember_hound 400 560
+block 7 5
+block 12 5

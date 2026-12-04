@@ -1,0 +1,14 @@
+# Clockwork Leviathan arena: the central gear divides curved projectile lanes.
+size 800 600
+min_floor 4
+player 400 85
+chest 400 235
+enemy clockwork_leviathan 400 470
+block 8 4
+block 9 4
+block 10 4
+block 11 4
+block 8 5
+block 11 5
+block 8 6
+block 11 6

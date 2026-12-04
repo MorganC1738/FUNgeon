@@ -1,0 +1,12 @@
+# A late-floor firing line of Spore Bombers and Volt Monks.
+size 800 600
+min_floor 6
+player 400 85
+chest 400 280
+chest 130 500
+enemy spore_bomber 210 480
+enemy spore_bomber 590 480
+enemy volt_monk 400 530
+enemy riftstalker 400 340
+block 7 4
+block 12 4

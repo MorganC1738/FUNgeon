@@ -1,5 +1,6 @@
 # FUNgeon level directives: size, one player, chests, and enemies.
 size 800 600
+min_floor 2
 
 # Entity coordinates are measured in pixels from the bottom-left of the room.
 player 400 80

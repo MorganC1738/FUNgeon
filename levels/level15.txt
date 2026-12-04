@@ -1,5 +1,6 @@
 # Regular level: the fortress mix has three unique enemy abilities.
 size 800 600
+min_floor 4
 player 400 80
 chest 400 260
 chest 150 420

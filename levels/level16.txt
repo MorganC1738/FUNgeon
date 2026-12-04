@@ -1,0 +1,11 @@
+# Ember Hounds pressure the player while a Rune Sentry fires from range.
+size 800 600
+min_floor 2
+player 400 85
+chest 400 260
+chest 135 410
+enemy ember_hound 260 430
+enemy ember_hound 540 430
+enemy rune_sentry 400 520
+block 8 5
+block 11 5

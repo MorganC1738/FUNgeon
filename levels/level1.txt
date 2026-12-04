@@ -8,8 +8,7 @@ chest 400 300
 chest 150 420
 
 enemy slime 250 450
-enemy skeleton 400 500
-enemy orc 550 450
+enemy slime 550 450
 
 # Stone barrier cells use 40-pixel grid coordinates from the bottom-left.
 block 12 5

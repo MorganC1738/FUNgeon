@@ -1,0 +1,11 @@
+# Spore Bombers fill the middle of the room with radial shots.
+size 800 600
+min_floor 4
+player 400 85
+chest 150 280
+chest 650 280
+enemy spore_bomber 260 460
+enemy spore_bomber 540 460
+enemy crystal_turtle 400 530
+block 8 4
+block 11 4

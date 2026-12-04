@@ -1,0 +1,11 @@
+# Sand Divers mark the ground before emerging beneath the player.
+size 800 600
+min_floor 4
+player 400 85
+chest 400 260
+chest 140 440
+enemy sand_diver 250 450
+enemy sand_diver 550 450
+enemy ember_hound 400 530
+block 7 5
+block 12 5

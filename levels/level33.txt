@@ -1,0 +1,15 @@
+# Endurance room with the full late-floor enemy roster.
+size 800 600
+min_floor 8
+player 400 85
+chest 400 260
+chest 120 500
+chest 680 500
+enemy crystal_turtle 400 480
+enemy sand_diver 200 450
+enemy sand_diver 600 450
+enemy volt_monk 250 320
+enemy volt_monk 550 320
+enemy spore_bomber 400 550
+block 7 6
+block 12 6

@@ -4,7 +4,7 @@ from dataclasses import dataclass
 from pathlib import Path
 import random
 
-from fungeon_enemies import ENEMY_TYPES
+from fungeon_enemies import BOSS_ATTACKS, ENEMY_TYPES
 from fungeon_obstacles import BlockGrid, GRID_SIZE
 
 
@@ -21,6 +21,7 @@ class Level:
     chests: tuple[tuple[float, float], ...]
     enemies: tuple[tuple[str, float, float], ...]
     blocks: tuple[tuple[int, int], ...]
+    min_floor: int
     source_path: Path
 
 
@@ -32,6 +33,7 @@ def load_level(path=DEFAULT_LEVEL_PATH):
     chests = []
     enemies = []
     blocks = []
+    min_floor = None
 
     with Path(path).open(encoding="utf-8") as level_file:
         for line_number, raw_line in enumerate(level_file, start=1):
@@ -65,6 +67,12 @@ def load_level(path=DEFAULT_LEVEL_PATH):
                     )
                 elif directive == "block" and len(parts) == 3:
                     blocks.append((int(parts[1]), int(parts[2])))
+                elif directive == "min_floor" and len(parts) == 2:
+                    if min_floor is not None:
+                        raise ValueError("minimum floor can only be defined once")
+                    min_floor = int(parts[1])
+                    if min_floor < 1:
+                        raise ValueError("minimum floor must be at least 1")
                 else:
                     raise ValueError(f"invalid level directive: {line!r}")
             except ValueError as error:
@@ -76,6 +84,8 @@ def load_level(path=DEFAULT_LEVEL_PATH):
         raise ValueError(f"{path}: level must define size <width> <height>")
     if player_start is None:
         raise ValueError(f"{path}: level must define exactly one player spawn")
+    if min_floor is None:
+        min_floor = 1
 
     columns = (width + GRID_SIZE - 1) // GRID_SIZE
     rows = (height + GRID_SIZE - 1) // GRID_SIZE
@@ -125,19 +135,35 @@ def load_level(path=DEFAULT_LEVEL_PATH):
         chests=tuple(chests),
         enemies=tuple(enemies),
         blocks=tuple(blocks),
+        min_floor=min_floor,
         source_path=Path(path).resolve(),
     )
 
 
-def next_level_path(current_path=DEFAULT_LEVEL_PATH):
-    """Choose a random level, preferring a different room when possible."""
-    # Find all authored rooms; avoid immediately repeating the current one
-    # unless it is the only available level.
-    level_paths = sorted(
-        DEFAULT_LEVEL_PATH.parent.glob("level*.txt")
-    )
+def next_level_path(
+    current_path=DEFAULT_LEVEL_PATH,
+    boss_room=False,
+    floor=1,
+):
+    """Choose an authored normal or boss room, preferring a different room."""
+    if floor < 1:
+        raise ValueError("Floor must be at least 1.")
+    level_paths = []
+    for path in sorted(DEFAULT_LEVEL_PATH.parent.glob("level*.txt")):
+        level = load_level(path)
+        if level.min_floor > floor:
+            continue
+        contains_boss = any(
+            enemy_type in BOSS_ATTACKS
+            for enemy_type, _, _ in level.enemies
+        )
+        if contains_boss == boss_room:
+            level_paths.append(path)
     if not level_paths:
-        raise FileNotFoundError("No level files were found in the levels directory.")
+        room_type = "boss" if boss_room else "normal"
+        raise FileNotFoundError(
+            f"No {room_type} rooms were found in the levels directory."
+        )
 
     resolved_current = Path(current_path).resolve()
     other_levels = [

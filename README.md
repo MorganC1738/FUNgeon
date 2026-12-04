@@ -34,7 +34,29 @@ python fungeon_main.py
 ## Controls
 
 Choose **HOW TO PLAY** on the main menu or press **H** for controls, inventory
-instructions, abilities, enemies, loot, and consumables.
+instructions, abilities, enemies, loot, and consumables. Press **Esc** on the
+main menu to quit.
+
+Press **I** on the main menu to open the Item Index. Browse with **Up/Down**
+or the mouse wheel, use **1–4** to filter by category, and press **Esc** to
+return. Acquired items are saved to `~/.fungeon/discovered_items.json`;
+undiscovered entries stay greyed out and marked **LOCKED**.
+
+## Progression
+
+- The first room starts with fewer, weaker enemies.
+- Enemies gain health and damage as active play time increases.
+- Chest rarity improves as rooms are cleared.
+- A boss arena appears after every five normal rooms; defeating the boss
+  advances the floor.
+- New enemy encounters unlock from floor two onward, with later enemy groups
+  and the Cinder Queen reserved for deeper floors.
+- Sand Divers burrow toward the player before erupting, Spore Bombers fire
+  radial volleys, and the Volt Monk combines close-range feints with shots.
+- The Clockwork Leviathan fires curving spiral volleys; the Thorn Matriarch
+  lays out rotating, crossing projectile lanes in its boss arena.
+- New weapons, armor abilities, and consumables expand the loot choices;
+  passive armor regeneration is limited to legendary and mythic tiers.
 
 ## Level files
 
@@ -44,6 +66,7 @@ instructions, abilities, enemies, loot, and consumables.
 
   ```text
   size 800 600
+  min_floor 2
   player 400 100
   chest 400 300
   enemy slime 250 450
@@ -51,6 +74,7 @@ instructions, abilities, enemies, loot, and consumables.
   ```
 
 - `size` sets the room size in pixels.
+- `min_floor` sets the first floor where a room can be selected; it defaults to 1.
 - `player` adds exactly one spawn point.
 - `chest` and `enemy` add a chest or enemy at pixel coordinates.
 - Enemy names must match entries in `ENEMY_TYPES` in `fungeon_enemies.py`.

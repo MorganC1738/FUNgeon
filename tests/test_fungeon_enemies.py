@@ -142,8 +142,49 @@ class EnemyAbilityTests(unittest.TestCase):
 
         self.assertGreater(ally.health, 10)
 
+    def test_sand_diver_warns_then_burrows_and_strikes_at_its_emergence(self):
+        diver = create_enemy("sand_diver", 100, 100)
+        grid = BlockGrid(800, 600)
+
+        self.assertEqual(diver.update(120, 100, 0.1, grid), 0)
+        self.assertTrue(diver.is_burrowed)
+        self.assertEqual(diver.attack_warning[0], "BURROW")
+
+        damage = diver.update(120, 100, 1.2, grid)
+
+        self.assertFalse(diver.is_burrowed)
+        self.assertEqual(damage, diver.damage)
+        self.assertEqual(diver.attack_warning[0], "ERUPT")
+
+    def test_spore_bomber_fires_a_radial_spore_burst(self):
+        bomber = create_enemy("spore_bomber", 100, 100)
+        bomber.attack_timer = 0
+
+        bomber.update(250, 100, 1 / 60, BlockGrid(800, 600))
+
+        self.assertEqual(len(bomber.projectiles), 8)
+        self.assertTrue(all(projectile.radius == 8 for projectile in bomber.projectiles))
+
 
 class BossAttackTests(unittest.TestCase):
+    def test_unique_boss_patterns_include_turning_spiral_shots(self):
+        leviathan = create_enemy("clockwork_leviathan", 400, 450)
+        spiral_attack = leviathan.attack_scripts["phase_one"][0]
+
+        leviathan._fire_boss_pattern(spiral_attack)
+
+        self.assertEqual(len(leviathan.projectiles), spiral_attack["count"])
+        self.assertEqual(
+            len({projectile.turn_rate for projectile in leviathan.projectiles}),
+            2,
+        )
+        self.assertTrue(all(projectile.turn_rate for projectile in leviathan.projectiles))
+
+        matriarch = create_enemy("thorn_matriarch", 400, 450)
+        lattice = matriarch.attack_scripts["phase_one"][0]
+        self.assertEqual(lattice["pattern"], "lattice")
+        self.assertEqual(len(matriarch._attack_angles(lattice)), lattice["count"])
+
     def test_dead_boss_clears_attack_effects_and_draws_nothing(self):
         boss = create_enemy("boss", 400, 450)
         boss.current_attack = BOSS_ATTACKS["boss"]["phase_one"][0]

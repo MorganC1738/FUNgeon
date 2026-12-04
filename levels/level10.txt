@@ -1,5 +1,6 @@
 # Boss arena: evade the Frost Colossus's rotating cross volleys.
 size 800 600
+min_floor 3
 
 player 400 85
 

@@ -1,0 +1,11 @@
+# A slow crystal wall guards the Mire Oracle.
+size 800 600
+min_floor 3
+player 400 85
+chest 400 260
+chest 130 300
+enemy crystal_turtle 400 470
+enemy mire_oracle 220 510
+enemy mire_oracle 580 510
+block 8 4
+block 11 4
